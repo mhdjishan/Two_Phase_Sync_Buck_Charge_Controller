@@ -31,6 +31,17 @@ float32_t solar_dutyPU;
 
 //counters
 volatile uint32_t SolarChargeAttemptDelay;
+uint16_t ema_initialized ;
+uint16_t no_solar_counter ;
+
+//flags
+enum enum_boardStatus boardStatus = boardStatus_Idle;
+enum enum_boardState boardState = boardState_UPS_OFF;
+
+void (*Alpha_State_Ptr)(void);  // Base States pointer
+void (*A_Task_Ptr)(void);       // State pointer A branch
+void (*B_Task_Ptr)(void);       // State pointer B branch
+void (*C_Task_Ptr)(void);       // State pointer C branch
 //
 // Main
 //
@@ -58,6 +69,14 @@ void main(void)
     //
     Interrupt_initVectorTable();
 
+    // initialize CPU timers
+    CpuTimers();
+
+    // Tasks State-machine init
+    Alpha_State_Ptr = &A0;
+    A_Task_Ptr = &A1;
+    B_Task_Ptr = &B1;
+
     //
     // PinMux and Peripheral Initialization
     //
@@ -67,6 +86,8 @@ void main(void)
     setupPWMgpio();// mattam
     setupProfilingGPIO();
     setupADC();
+    setupResetSwitchGPIO();
+    setupSwitchGPIO();
 
 
      // ==========================================================
@@ -74,15 +95,19 @@ void main(void)
     // ==========================================================
     
     // 1. Outer Voltage Loop (Generates Current Command)
-    buck_CV_pi.Kp = 0.4f;   
-    buck_CV_pi.Ki = 0.001f;
+    float32_t solar_cv_kp = SOLAR_CV_KP;
+    float32_t solar_cv_ki = SOLAR_CV_KI;
+    buck_CV_pi.Kp = solar_cv_kp;   
+    buck_CV_pi.Ki = solar_cv_ki;
     buck_CV_pi.Umax = 0.0f;
     buck_CV_pi.Umin = 0.0f;   
     buck_CV_pi.i10 = 0.0f;
 
     // 2. Inner Current Loop (Generates PWM Duty Cycle)
-    buck_CC_pi.Kp = 0.2f;  
-    buck_CC_pi.Ki = 0.0015f;  
+    float32_t solar_cc_kp = SOLAR_CC_KP;
+    float32_t solar_cc_ki = SOLAR_CC_KI;
+    buck_CC_pi.Kp = solar_cc_kp;  
+    buck_CC_pi.Ki = solar_cc_ki;  
     buck_CC_pi.Umax = BUCK_DUTY_MAX;
     buck_CC_pi.Umin = 0.0f;
     buck_CC_pi.i10 = 0.0f;
@@ -109,11 +134,9 @@ void main(void)
     EINT;  // Enable Global interrupt INTM
     ERTM;  // Enable Global realtime interrupt DBGM
 
-    grid_sync_status = 1 ;
-
     while(1)
     {
-        
+        (*Alpha_State_Ptr)();   // jump to an Alpha state (A0,B0,...)
     }
 }
 
@@ -121,9 +144,6 @@ void main(void)
 __interrupt void BuckISR(void)
 {
     GPIO_writePin(GPIO_PROFILING1,1);
-
-    static uint16_t ema_initialized = 0;
-    static uint16_t no_solar_counter = 0;
 
     Solar_Voltage();
     Solar_Current();
@@ -189,7 +209,7 @@ __interrupt void BuckISR(void)
             no_solar_counter = 0;
         }
         ///////////////
-        solar_dutyPU = 0.3f;
+        // solar_dutyPU = 0.3f;
         updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, solar_dutyPU);
     }
     else if (grid_sync_status == 2) //for protection during the charging 
@@ -213,13 +233,146 @@ __interrupt void BuckISR(void)
         buck_CV_pi.i10 = 0.0f;
         buck_CV_pi.Umax = 0.0f;
         solar_I_limit_pu = 0.0f;
+        if (guiSolar_v >= SOLAR_RESET_V) 
+        {
+            grid_sync_status = 1;
+        }
     }
+    else 
+    {
+        solar_dutyPU = 0.0f;
+        updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, solar_dutyPU);
+    }
+
+    DC_UnderVoltageProtection();
+    DC_OverVoltageProtection();
+    Solar_UnderVoltageReset();
+    Solar_OverVoltageProtection();
 
     EPWM_clearEventTriggerInterruptFlag(BUCK_ISR_TRIG_PWM_BASE);
     Interrupt_clearACKGroup(BUCK_ISR_PIE_GROUP_NO);
     GPIO_writePin(GPIO_PROFILING1,0);
 
 }
+
+
+//=============================================================================
+//  STATE-MACHINE SEQUENCING AND SYNCRONIZATION FOR SLOW BACKGROUND TASKS
+//=============================================================================
+
+//--------------------------------- SFRAMEWORK --------------------------------
+void A0(void)
+{
+    //
+    // loop rate synchronizer for A-tasks
+    if(GET_TASK_A_TIMER_OVERFLOW_STATUS == 1)   //controllling factor of this task , check the time and comment it
+    {
+        CLEAR_TASK_A_TIMER_OVERFLOW_FLAG;   // clear flag
+        (*A_Task_Ptr)();        // jump to an A Task (A1,A2,A3,...)
+    }
+
+    Alpha_State_Ptr = &B0;      // Comment out to allow only A tasks
+}
+
+void B0(void)
+{
+    // loop rate synchronizer for B-tasks
+    if(GET_TASK_B_TIMER_OVERFLOW_STATUS == 1)
+    {
+        CLEAR_TASK_B_TIMER_OVERFLOW_FLAG;               // clear flag
+        (*B_Task_Ptr)();        // jump to a B Task (B1,B2,B3,...)
+    }
+
+    Alpha_State_Ptr = &A0;      // back to task A
+}
+
+//=============================================================================
+//  A - TASKS (executed in every 1 msec)
+//=============================================================================
+
+void A1(void)
+{
+
+    //-------------------
+    //the next time CpuTimer0 'counter' reaches Period value go to A2
+    A_Task_Ptr = &A1; // if i have the task A2 then point the pointer to that task since there is no such task we just point to the same task instead so that task will repeat based on the timer0
+    //-------------------
+}
+//=============================================================================
+//  B - TASKS (executed in every 5 msec)
+//=============================================================================
+
+//----------------------------------------
+void B1(void)
+//----------------------------------------
+{
+    updateBoardStatus();
+    //
+    // the next time CpuTimer1 'counter' reaches Period value go to B2
+    B_Task_Ptr = &B2;
+}
+
+//----------------------------------------
+void B2(void)
+//----------------------------------------
+{
+    switch(boardState)
+    {
+        case boardState_UPS_OFF:
+            grid_sync_status = 0;
+            solar_I_limit_pu = 0.0f;
+            solar_dutyPU = 0.0f;
+            no_solar_counter = 0;
+            if (GPIO_readPin(GPIO_INV_SWITCH) == 0) // switch need to be off before dc check 
+                {
+                    boardState = boardState_CheckDCBus;
+                }
+            break;
+        case boardState_CheckDCBus:
+            if(guiVbus_ema > VDCBUS_ABS_MIN && guiVbus < VDCBUS_ABS_MAX) // maximum and minimum voltage should be set here.
+            {
+                solar_I_limit_pu = 0.0f;
+                solar_dutyPU = 0.0f;
+                no_solar_counter = 0;
+                grid_sync_status = 1;
+                EPWM_clearTripZoneFlag(BUCK_PWM1_BASE, EPWM_TZ_FLAG_OST);
+                EPWM_clearTripZoneFlag(BUCK_PWM2_BASE, EPWM_TZ_FLAG_OST);
+                boardState = boardState_UPS_ON;
+            }
+            break;
+        case boardState_UPS_ON:
+            if (GPIO_readPin(GPIO_INV_SWITCH) == 1) // Switch is OFF
+            {
+                EPWM_forceTripZoneEvent(BUCK_PWM1_BASE, EPWM_TZ_FORCE_EVENT_OST);
+                EPWM_forceTripZoneEvent(BUCK_PWM2_BASE, EPWM_TZ_FORCE_EVENT_OST);
+
+                grid_sync_status = 1;
+                solar_I_limit_pu = 0.0f;
+                solar_dutyPU = 0.0f;
+                no_solar_counter = 0;
+                boardState = boardState_UPS_OFF;
+            }
+            else // Switch is ON
+            {
+
+            }    
+            break;
+        case boardState_TripCondition: // if this condition occur then you have to turn off the inverter switch and manually reset every thing and over again like how how start the inverter when it installed
+                solar_I_limit_pu = 0.0f;
+                solar_dutyPU = 0.0f;
+                no_solar_counter = 0;
+                grid_sync_status = 0;
+            if (GPIO_readPin(GPIO_RESET_SWITCH) == 0 && GPIO_readPin(GPIO_INV_SWITCH) == 1) // clear the fault and press the reset button after turn of the inverter switch
+            {
+                boardState = boardState_UPS_OFF;
+                boardStatus = boardStatus_Idle;
+            }
+            // solar section reset
+            break;
+    }
+    B_Task_Ptr = &B1;
+}
+
 
 void setupBuckPWM(uint32_t base1, uint32_t base2, uint16_t pwm_period_ticks,
                       uint16_t pwm_dbred_ticks, uint16_t pwm_dbfed_ticks)
@@ -420,6 +573,64 @@ void initGlobalVariables(void)
     solar_dutyPU = 0.0f;
 
     SolarChargeAttemptDelay = 0;
+    ema_initialized = 0;
+    no_solar_counter = 0;
+}
+
+void updateBoardStatus(void)
+{
+    if(EPWM_getTripZoneFlagStatus(BUCK_PWM1_BASE)==0 &&
+       EPWM_getTripZoneFlagStatus(BUCK_PWM2_BASE)==0)
+    {
+        boardStatus = boardStatus_NoFault;
+    }
+}
+
+void CpuTimers(void)
+{
+    // Initialize timer period to maximum
+    CPUTimer_setPeriod(CPUTIMER0_BASE, DEVICE_SYSCLK_FREQ/1000 ); // 1Khz
+    // Initialize timer period to maximum
+    CPUTimer_setPeriod(CPUTIMER1_BASE, DEVICE_SYSCLK_FREQ/100 ); // 100Hz
+
+    // Initialize pre-scale counter to divide by 1 (SYSCLKOUT)
+    CPUTimer_setPreScaler(CPUTIMER0_BASE, 0);
+    // Initialize pre-scale counter to divide by 1 (SYSCLKOUT)
+    CPUTimer_setPreScaler(CPUTIMER1_BASE, 0);
+
+    // Make sure timer is stopped
+    CPUTimer_stopTimer(CPUTIMER0_BASE);
+    CPUTimer_stopTimer(CPUTIMER1_BASE);
+
+    CPUTimer_setEmulationMode(CPUTIMER0_BASE,
+                              CPUTIMER_EMULATIONMODE_STOPAFTERNEXTDECREMENT);
+    CPUTimer_setEmulationMode(CPUTIMER1_BASE,
+                              CPUTIMER_EMULATIONMODE_STOPAFTERNEXTDECREMENT);
+
+    // Reload all counter register with period value
+    CPUTimer_reloadTimerCounter(CPUTIMER0_BASE);
+    CPUTimer_reloadTimerCounter(CPUTIMER1_BASE);
+
+    CPUTimer_resumeTimer(CPUTIMER0_BASE);
+    CPUTimer_resumeTimer(CPUTIMER1_BASE);
+}
+
+void setupSwitchGPIO(void)
+{
+    GPIO_setDirectionMode(GPIO_INV_SWITCH, GPIO_DIR_MODE_IN);
+    GPIO_setPadConfig(GPIO_INV_SWITCH, GPIO_PIN_TYPE_PULLUP);
+    GPIO_setQualificationMode(GPIO_INV_SWITCH, GPIO_QUAL_6SAMPLE);
+    GPIO_setQualificationPeriod(GPIO_INV_SWITCH, 510); 
+    GPIO_setPinConfig(GPIO_INV_SWITCH_PIN_CONFIG);
+}
+
+void setupResetSwitchGPIO(void)
+{
+    GPIO_setDirectionMode(GPIO_RESET_SWITCH , GPIO_DIR_MODE_IN);
+    GPIO_setPadConfig(GPIO_RESET_SWITCH , GPIO_PIN_TYPE_PULLUP);
+    GPIO_setQualificationMode(GPIO_RESET_SWITCH , GPIO_QUAL_6SAMPLE);
+    GPIO_setQualificationPeriod(GPIO_RESET_SWITCH , 510); 
+    GPIO_setPinConfig(GPIO_RESET_SWITCH_PIN_CONFIG);
 }
 
 //

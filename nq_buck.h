@@ -23,9 +23,9 @@
 
 //every things in amps solar current
 #define IDC_SOLAR_MAX_SENSE 64.0f
-#define IDC_SOLAR_TRIP_LIMIT 55.0f
+#define IDC_SOLAR_TRIP_LIMIT 35.0f
 #define IDC_AVG_SOLAR_TRIP_LIMIT 50.0f
-#define AVG_SOLAR_IDC 25.0f // actual oru 12 amps okke charge avunnund
+#define AVG_SOLAR_IDC 5.0f // actual oru 12 amps okke charge avunnund
 #define MAX_SOLAR_IDC (AVG_SOLAR_IDC * 2.0f)
 #define MIN_SOLAR_IDC 1.0f
 #define MAX_SOLAR_IDC_PU (MAX_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
@@ -42,8 +42,19 @@
 
 //solar voltage
 #define VDC_SOLAR_MAX_SENSE 380.0f   //378.3f
+#define SOLAR_ABS_MIN 15.0f
+#define SOLAR_RESET_V 25.0f
+#define SOLAR_ABS_MAX 150.0f
 
 #define BUCK_DUTY_MAX 0.80f
+
+
+// controller constants
+#define SOLAR_CV_KP 0.4f
+#define SOLAR_CV_KI 0.001f
+
+#define SOLAR_CC_KP 0.2f
+#define SOLAR_CC_KI 0.0015f
 
 #define BUCK_ISR_TRIG_PWM_BASE  	 		EPWM6_BASE
 #define BUCK_ISR		                	INT_EPWM6
@@ -101,6 +112,18 @@
 #define GPIO_PROFILING1_CLEAR       GPIO_GPACLEAR_GPIO24
 #define GPIO_PROFILING1_PIN_CONFIG  GPIO_24_GPIO24
 
+#define GPIO_INV_SWITCH             40
+#define GPIO_INV_SWITCH_PIN_CONFIG  GPIO_40_GPIO40
+
+#define GPIO_RESET_SWITCH           41
+#define GPIO_RESET_SWITCH_PIN_CONFIG    GPIO_41_GPIO41
+
+#define GET_TASK_A_TIMER_OVERFLOW_STATUS    CPUTimer_getTimerOverflowStatus(CPUTIMER0_BASE)
+#define CLEAR_TASK_A_TIMER_OVERFLOW_FLAG    CPUTimer_clearOverflowFlag(CPUTIMER0_BASE)
+
+#define GET_TASK_B_TIMER_OVERFLOW_STATUS    CPUTimer_getTimerOverflowStatus(CPUTIMER1_BASE)
+#define CLEAR_TASK_B_TIMER_OVERFLOW_FLAG    CPUTimer_clearOverflowFlag(CPUTIMER1_BASE)
+
 #define EMAVG_MACRO(in, out, multiplier) out = ((in - out) * multiplier) + out;
 
 //DCV Bus
@@ -132,6 +155,34 @@ extern float32_t solar_dutyPU;
 
 //counters
 extern volatile uint32_t SolarChargeAttemptDelay;
+extern uint16_t ema_initialized ;
+extern uint16_t no_solar_counter ;
+
+
+enum enum_boardStatus {
+    boardStatus_Idle = 0,
+    boardStatus_NoFault = 1,
+    boardStatus_OverCurrentTrip = 2,
+    boardStatus_EmulatorStopTrip = 3,
+    boardStatus_DCoverVoltageTrip = 4,
+    boardStatus_DCunderVoltageTrip = 5,
+    boardStatus_ACoverCurrentTrip = 6,
+    boardStatus_DCoverChargingCurrentTrip = 7,
+    boardStatus_OverTemperatureTrip = 8,
+    boardStatus_LOWbatteryStandbyMode = 9,
+    boardStatus_OverLoadTrip = 10,
+    boardStatus_DCoverSolarVoltageTrip = 11,
+};
+extern enum enum_boardStatus boardStatus;
+
+enum enum_boardState {
+    boardState_UPS_OFF = 0,
+    boardState_CheckDCBus = 1,
+    boardState_SenseCheck = 2,
+    boardState_UPS_ON = 3,
+    boardState_TripCondition = 4,
+};
+extern enum enum_boardState boardState;
 
 void setupBuckPWM(uint32_t base1, uint32_t base2, uint16_t pwm_period_ticks,
                       uint16_t pwm_dbred_ticks, uint16_t pwm_dbfed_ticks);
@@ -140,6 +191,16 @@ void setupProfilingGPIO(void);
 void setupADCtrigg(void);
 void setupADC(void);
 void initGlobalVariables(void);
+void updateBoardStatus(void);
+void CpuTimers(void);
+void setupResetSwitchGPIO(void);
+void setupSwitchGPIO(void);
+
+void A0(void);  //state A0
+void B0(void);  //state B0
+void A1(void);  //state A1
+void B1(void);  //state B1
+void B2(void);  // state B2
 
 #ifdef _FLASH
 #pragma CODE_SECTION(BuckISR, ".TI.ramfunc");
@@ -186,6 +247,66 @@ static inline void updateBuckPWM(uint32_t base1, uint32_t base2, float32_t duty)
     EPWM_setCounterCompareValue(base2, EPWM_COUNTER_COMPARE_A, cmpa_val);
 }
 
+static inline void DC_UnderVoltageProtection()
+{
+    if (boardState == boardState_UPS_ON) 
+    {
+        if(guiVbus_ema <= VDCBUS_ABS_MIN)
+        {
+            EPWM_forceTripZoneEvent(BUCK_PWM1_BASE,EPWM_TZ_FORCE_EVENT_OST);
+            EPWM_forceTripZoneEvent(BUCK_PWM2_BASE,EPWM_TZ_FORCE_EVENT_OST);
+            boardStatus = boardStatus_DCunderVoltageTrip;
+            boardState = boardState_TripCondition;
+                solar_I_limit_pu = 0.0f;
+                solar_dutyPU = 0.0f;
+                no_solar_counter = 0;
+                grid_sync_status = 0;
+
+        }
+    }
+}
+
+static inline void DC_OverVoltageProtection()
+{
+    if(guiVbus_ema >= VDCBUS_ABS_MAX)
+    {
+        EPWM_forceTripZoneEvent(BUCK_PWM1_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        EPWM_forceTripZoneEvent(BUCK_PWM2_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        boardStatus = boardStatus_DCoverVoltageTrip;
+        boardState = boardState_TripCondition;
+            solar_I_limit_pu = 0.0f;
+            solar_dutyPU = 0.0f;
+            no_solar_counter = 0;
+            grid_sync_status = 0;
+    }
+}
+
+static inline void Solar_UnderVoltageReset()
+{
+    if(guiSolar_v <= SOLAR_ABS_MIN)
+    {
+            grid_sync_status = 3;
+            solar_I_limit_pu = 0.0f;
+            solar_dutyPU = 0.0f;
+            no_solar_counter = 0;
+    }
+}
+
+static inline void Solar_OverVoltageProtection()
+{
+    if(guiSolar_v >= SOLAR_ABS_MAX)
+    {
+        EPWM_forceTripZoneEvent(BUCK_PWM1_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        EPWM_forceTripZoneEvent(BUCK_PWM2_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        boardStatus = boardStatus_DCoverSolarVoltageTrip;
+        boardState = boardState_TripCondition;
+            solar_I_limit_pu = 0.0f;
+            solar_dutyPU = 0.0f;
+            no_solar_counter = 0;
+            grid_sync_status = 0;
+    }
+}
+
 static inline void solarOverCurrentProtection()
 {
     if (guiSolar_i >= IDC_SOLAR_TRIP_LIMIT)
@@ -193,7 +314,5 @@ static inline void solarOverCurrentProtection()
       //
     }
 }
-//    // also we need low solar current sudden stop
-// under solar voltage reset
-// over solar voltage protection over battery voltage protection
+//    // also we need low solar current sudden stop // cmpss lite use that
 #endif
