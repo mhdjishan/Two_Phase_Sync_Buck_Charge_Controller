@@ -1,0 +1,42 @@
+[
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\" -xc",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device/device.c"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\"",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device/f280013x_codestartbranch.asm"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\"",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/libraries/DCL/DCL_DF22_C1.asm"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\"",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/libraries/DCL/DCL_PI_C1.asm"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\"",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/libraries/DCL/DCL_PI_C4.asm"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\"",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/libraries/DCL/DCL_PI_L1.asm"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\" -xc",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/libraries/sfra/sfra_gui_scicomms_driverlib.c"
+   },
+   {
+      "directory" : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM",
+      "command"   : "clang++ -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck\" -I\"C:/ti/C2000Ware_26_01_00_00\" -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/device\" -I\"C:/ti/C2000Ware_26_01_00_00/driverlib/f280013x/driverlib/\" -I\"C:/ti/ccs2041/ccs/tools/compiler/ti-cgt-c2000_22.6.3.LTS/include\" -DDEBUG -DRAM -I\"C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/CPU1_RAM/syscfg\" -xc",
+      "file"      : "C:/Users/Intern 3/workspace_ccstheia/2800137_sync_buck/nq_buck_main.c"
+   }
+]

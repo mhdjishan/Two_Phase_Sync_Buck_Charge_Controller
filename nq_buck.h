@@ -1,0 +1,199 @@
+#ifndef ALL_DEFINES_H
+#define ALL_DEFINES_H
+
+
+#include "driverlib.h"
+#include "device.h"
+#include "board.h"
+#include "c2000ware_libraries.h"
+#include <math.h>
+#include "DCLF32.h"
+
+#define PWMSYSCLOCK_FREQ (120*1000000)
+
+#define BUCK_PWM_SWITCHING_FREQUENCY (80000) // 80 khz
+#define BUCK_DEADBAND_US 0.5 // what is the value
+#define BUCK_PWM_PERIOD (PWMSYSCLOCK_FREQ)/(BUCK_PWM_SWITCHING_FREQUENCY)
+#define BUCK_DEADBAND_PWM_COUNT (int)((float)BUCK_DEADBAND_US*(float)PWMSYSCLOCK_FREQ*(float)0.000001)
+
+#define	CNTRL_ISR_FREQ_RATIO	8
+#define ISR_CONTROL_FREQUENCY (BUCK_PWM_SWITCHING_FREQUENCY)/(CNTRL_ISR_FREQ_RATIO)
+
+#define ADC_PU_SCALE_FACTOR  (float32_t)(0.000244140625)
+
+//every things in amps solar current
+#define IDC_SOLAR_MAX_SENSE 64.0f
+#define IDC_SOLAR_TRIP_LIMIT 55.0f
+#define IDC_AVG_SOLAR_TRIP_LIMIT 50.0f
+#define AVG_SOLAR_IDC 25.0f // actual oru 12 amps okke charge avunnund
+#define MAX_SOLAR_IDC (AVG_SOLAR_IDC * 2.0f)
+#define MIN_SOLAR_IDC 1.0f
+#define MAX_SOLAR_IDC_PU (MAX_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
+#define MIN_SOLAR_IDC_PU (MIN_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
+
+//DC voltage related
+#define VDCBUS_MAX_SENSE 89.196f
+#define VDCBUS_ABS_MIN 10.5f 
+#define VDCBUS_MIN_WARNING 10.8f
+#define VDCBUS_NORMAL 12.5f
+#define VDCBUS_ABS_MAX 14.6f
+#define VDCBUS_MAX_BATTERY_CHARGE 14.4f
+#define BATTERY_VLIMIT_PU (VDCBUS_MAX_BATTERY_CHARGE/VDCBUS_MAX_SENSE)
+
+//solar voltage
+#define VDC_SOLAR_MAX_SENSE 380.0f   //378.3f
+
+#define BUCK_DUTY_MAX 0.80f
+
+#define BUCK_ISR_TRIG_PWM_BASE  	 		EPWM6_BASE
+#define BUCK_ISR		                	INT_EPWM6
+
+#define BUCK_ISR_PIE_GROUP_NO   			INTERRUPT_ACK_GROUP3 // this may be need to be changed 
+
+#define BUCK_PWM1_BASE 		         EPWM6_BASE
+#define BUCK_PWM1_H_GPIO             10
+#define BUCK_PWM1_H_GPIO_PIN_CONFIG  GPIO_10_EPWM6_A
+#define BUCK_PWM1_L_GPIO             11
+#define BUCK_PWM1_L_GPIO_PIN_CONFIG  GPIO_11_EPWM6_B
+
+#define BUCK_PWM2_BASE 		        EPWM7_BASE
+#define BUCK_PWM2_H_GPIO             12
+#define BUCK_PWM2_H_GPIO_PIN_CONFIG  GPIO_12_EPWM7_A
+#define BUCK_PWM2_L_GPIO             13
+#define BUCK_PWM2_L_GPIO_PIN_CONFIG  GPIO_13_EPWM7_B
+
+//
+//5.DC voltage sense 
+//
+#define INV_DCV_ADC_MODULE         ADCA_BASE
+#define INV_DCV_ADC_SOC_NO_1       ADC_SOC_NUMBER4
+#define INV_DCV_ADC_SOC_NO_2       ADC_SOC_NUMBER5
+#define INV_DCV_ADC_PIN            ADC_CH_ADCIN6
+#define INV_DCV_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
+#define INV_DCV_ADC_ACQPS_SYS_CLKS  50
+#define INV_DCV_ADCRESULTREGBASE   ADCARESULT_BASE
+
+//
+//6.Solar current sense
+//
+#define SOLAR_I_ADC_MODULE         ADCA_BASE
+#define SOLAR_I_ADC_SOC_NO_1       ADC_SOC_NUMBER2
+#define SOLAR_I_ADC_SOC_NO_2       ADC_SOC_NUMBER3
+#define SOLAR_I_ADC_PIN            ADC_CH_ADCIN3
+#define SOLAR_I_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
+#define SOLAR_I_ADC_ACQPS_SYS_CLKS  50
+#define SOLAR_I_ADCRESULTREGBASE   ADCARESULT_BASE
+
+//
+//7.solar voltage
+//
+#define SOLAR_V_ADC_MODULE         ADCA_BASE
+#define SOLAR_V_ADC_SOC_NO_1       ADC_SOC_NUMBER0
+#define SOLAR_V_ADC_SOC_NO_2       ADC_SOC_NUMBER1
+#define SOLAR_V_ADC_PIN            ADC_CH_ADCIN2
+#define SOLAR_V_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
+#define SOLAR_V_ADC_ACQPS_SYS_CLKS  50
+#define SOLAR_V_ADCRESULTREGBASE   ADCARESULT_BASE
+
+
+#define GPIO_PROFILING1             24
+#define GPIO_PROFILING1_SET         GPIO_GPASET_GPIO24
+#define GPIO_PROFILING1_CLEAR       GPIO_GPACLEAR_GPIO24
+#define GPIO_PROFILING1_PIN_CONFIG  GPIO_24_GPIO24
+
+#define EMAVG_MACRO(in, out, multiplier) out = ((in - out) * multiplier) + out;
+
+//DCV Bus
+extern volatile float32_t INV_DCV_sensed_pu;
+
+//solar current 
+extern volatile float32_t Solar_i_sensed_pu;
+extern volatile float32_t Solar_v_sensed_pu;
+
+//
+extern volatile int16_t grid_sync_status; 
+
+//DCV bus
+extern volatile float32_t guiVbus;
+extern volatile float32_t guiVbus_ema;
+
+extern volatile float32_t guiSolar_i;
+extern volatile float32_t guiSolar_i_ema;
+
+extern volatile float32_t guiSolar_v;
+
+//Charging
+extern volatile float32_t solar_I_dynamic_ref;
+extern volatile float32_t buck_pi_out;
+extern volatile float32_t solar_I_limit_pu;
+//
+
+extern float32_t solar_dutyPU;
+
+//counters
+extern volatile uint32_t SolarChargeAttemptDelay;
+
+void setupBuckPWM(uint32_t base1, uint32_t base2, uint16_t pwm_period_ticks,
+                      uint16_t pwm_dbred_ticks, uint16_t pwm_dbfed_ticks);
+void setupPWMgpio(void);
+void setupProfilingGPIO(void);
+void setupADCtrigg(void);
+void setupADC(void);
+void initGlobalVariables(void);
+
+#ifdef _FLASH
+#pragma CODE_SECTION(BuckISR, ".TI.ramfunc");
+#endif
+#pragma INTERRUPT (BuckISR, HPI)
+interrupt void BuckISR(void);
+
+static inline void INV_DCVoltage()
+{
+    uint16_t raw_DCV_soc1 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_1);
+    uint16_t raw_DCV_soc2 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_2); 
+    float32_t avg_DCV_raw = (float32_t)(raw_DCV_soc1 + raw_DCV_soc2) * 0.5f;
+    INV_DCV_sensed_pu = avg_DCV_raw * ADC_PU_SCALE_FACTOR;
+}
+
+static inline void Solar_Current()
+{
+    uint16_t raw_Solar_i_soc1 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_1);
+    uint16_t raw_Solar_i_soc2 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_2);
+    float32_t avg_Solar_i_raw = (float32_t)(raw_Solar_i_soc1 + raw_Solar_i_soc2) * 0.5f;
+    Solar_i_sensed_pu = avg_Solar_i_raw * ADC_PU_SCALE_FACTOR;
+}
+
+static inline void Solar_Voltage()
+{
+    uint16_t raw_Solar_v_soc1 = ADC_readResult(SOLAR_V_ADCRESULTREGBASE, SOLAR_V_ADC_SOC_NO_1);
+    // Solar_v_sensed_pu = (float32_t)(raw_Solar_v_soc1) * (ADC_PU_SCALE_FACTOR);
+    uint16_t raw_Solar_v_soc2 = ADC_readResult(SOLAR_V_ADCRESULTREGBASE, SOLAR_V_ADC_SOC_NO_2); 
+    float32_t avg_Solar_v_raw = (float32_t)(raw_Solar_v_soc1 + raw_Solar_v_soc2) * 0.5f;
+    Solar_v_sensed_pu = avg_Solar_v_raw * ADC_PU_SCALE_FACTOR;
+}
+
+static inline void updateBuckPWM(uint32_t base1, uint32_t base2, float32_t duty)
+{
+    // Convert float duty to hardware timer ticks
+    float32_t tbprd = (float32_t)EPWM_getTimeBasePeriod(base1);
+    //sice up-down counter
+    uint16_t cmpa_val = (uint16_t)(tbprd * duty);
+
+    // Write to CMPA. Because of your Deadband setup, this automatically pulses 
+    // the bottom FETs to charge the inductor, and flips the top FETs ON to 
+    // synchronously pass the boosted voltage to the battery!
+    EPWM_setCounterCompareValue(base1, EPWM_COUNTER_COMPARE_A, cmpa_val);
+    EPWM_setCounterCompareValue(base2, EPWM_COUNTER_COMPARE_A, cmpa_val);
+}
+
+static inline void solarOverCurrentProtection()
+{
+    if (guiSolar_i >= IDC_SOLAR_TRIP_LIMIT)
+    {
+      //
+    }
+}
+//    // also we need low solar current sudden stop
+// under solar voltage reset
+// over solar voltage protection over battery voltage protection
+#endif
