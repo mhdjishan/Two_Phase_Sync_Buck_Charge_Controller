@@ -152,16 +152,9 @@ __interrupt void BuckISR(void)
     guiSolar_i = Solar_i_sensed_pu * IDC_SOLAR_MAX_SENSE;
     guiVbus = INV_DCV_sensed_pu * VDCBUS_MAX_SENSE; 
     guiSolar_v = Solar_v_sensed_pu * VDC_SOLAR_MAX_SENSE;
-    if (ema_initialized == 0U)
-    {
-        guiVbus_ema = guiVbus;
-        ema_initialized = 1U;
-    }
-    else
-    {
-        EMAVG_MACRO(guiVbus, guiVbus_ema, (float32_t)0.05);
-        EMAVG_MACRO(guiSolar_i, guiSolar_i_ema, (float32_t)0.05);
-    }
+
+    EMAVG_MACRO(guiVbus, guiVbus_ema, (float32_t)0.08);
+    EMAVG_MACRO(guiSolar_i, guiSolar_i_ema, (float32_t)0.08);
 
     if (grid_sync_status == 1)
     {
@@ -172,34 +165,34 @@ __interrupt void BuckISR(void)
             {
                 solar_I_limit_pu = MAX_SOLAR_IDC_PU;  //thus section inverter code nte sideil added cheyyanam pinne
             }
-            buck_CV_pi.Umax = solar_I_limit_pu; 
+            buck_CV_pi.Umax = solar_I_limit_pu;
         }
             // 2. OUTER CV LOOP
         float32_t dc_bus_filtered_pu = guiVbus_ema / VDCBUS_MAX_SENSE;
-        solar_I_dynamic_ref = DCL_runPI_C1(&buck_CV_pi, BATTERY_VLIMIT_PU, dc_bus_filtered_pu);
-                
-         // 3. BATTERY FULL CUT-OFF (200mA threshold to prevent reverse discharge)
+
+        solar_I_dynamic_ref = DCL_runPI_C3(&buck_CV_pi, BATTERY_VLIMIT_PU, dc_bus_filtered_pu);
+
+        // // 3. BATTERY FULL CUT-OFF (200mA threshold to prevent reverse discharge)
         if (solar_I_dynamic_ref < MIN_SOLAR_IDC_PU && solar_I_limit_pu >= MAX_SOLAR_IDC_PU)
         {
             solar_dutyPU = 0.0f;
-            buck_CC_pi.i10 = 0.0f; 
+            buck_CC_pi.i10 = 0.0f;
             grid_sync_status = 2;
         }
         else
         {    
-            solar_dutyPU = DCL_runPI_C1(&buck_CC_pi, solar_I_dynamic_ref, Solar_i_sensed_pu);
+            solar_dutyPU = (DCL_runPI_C3(&buck_CC_pi, solar_I_dynamic_ref, Solar_i_sensed_pu));
         }
         if (solar_dutyPU > BUCK_DUTY_MAX) solar_dutyPU = BUCK_DUTY_MAX;
         if (solar_dutyPU < 0.0f) solar_dutyPU = 0.0f;
 
         //new section
         // 4. NO-SOLAR / REVERSE-CURRENT GUARD (prevents synchronous FETs discharging battery at night)
-        if ((solar_dutyPU > 0.35f) && (guiSolar_i < 0.5f))
+        if ((solar_dutyPU > 0.3f) && (guiSolar_i_ema < 0.5f))
         {
             no_solar_counter++;
             if (no_solar_counter >= 500U) // 50 ms at 10 kHz
             {
-                solar_dutyPU = 0.0f;
                 no_solar_counter = 0;
                 grid_sync_status = 2;
             }
@@ -208,18 +201,19 @@ __interrupt void BuckISR(void)
         {
             no_solar_counter = 0;
         }
-        ///////////////
-        // solar_dutyPU = 0.3f;
         updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, solar_dutyPU);
     }
     else if (grid_sync_status == 2) //for protection during the charging 
     {
         solar_dutyPU = 0.0f;
+        updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, solar_dutyPU);
         buck_CC_pi.i10 = 0.0f;
+        buck_CC_pi.i6  = 1.0f;
         buck_CV_pi.i10 = 0.0f;
+        buck_CV_pi.i6  = 1.0f;
         solar_I_limit_pu = 0.0f;
         SolarChargeAttemptDelay ++;
-        if (SolarChargeAttemptDelay == 6000000) // 10 ,minut wait and reattempt // if 10khz is the frequency
+        if (SolarChargeAttemptDelay == 6000000) // 10 ,minut wait and reattempt // if 10khz is the frequency // to get 10min make it 6000000
         {
             SolarChargeAttemptDelay = 0;
             grid_sync_status = 1;
@@ -232,6 +226,8 @@ __interrupt void BuckISR(void)
         buck_CC_pi.i10 = 0.0f;
         buck_CV_pi.i10 = 0.0f;
         buck_CV_pi.Umax = 0.0f;
+        buck_CC_pi.i6  = 1.0f;
+        buck_CV_pi.i6  = 1.0f;
         solar_I_limit_pu = 0.0f;
         if (guiSolar_v >= SOLAR_RESET_V) 
         {
@@ -497,6 +493,15 @@ void setupProfilingGPIO(void)
 
 void setupADC(void)
 {
+    	ASysCtl_disableTemperatureSensor();
+		//
+		// Set the analog voltage reference selection to internal.
+		//
+		ASysCtl_setAnalogReferenceInternal( ASYSCTL_VREFHI );
+		//
+		// Set the internal analog voltage reference selection to 1.65V.
+		//
+		ASysCtl_setAnalogReference1P65( ASYSCTL_VREFHI );
     ADC_setOffsetTrimAll(ADC_REFERENCE_INTERNAL, ADC_REFERENCE_3_3V);
     ADC_setVREF(ADCA_BASE, ADC_REFERENCE_INTERNAL, ADC_REFERENCE_3_3V);
     //
@@ -517,6 +522,12 @@ void setupADC(void)
     ADC_setupSOC(INV_DCV_ADC_MODULE, INV_DCV_ADC_SOC_NO_2,
                  INV_DCV_ADC_TRIG_SOURCE,
                  INV_DCV_ADC_PIN, INV_DCV_ADC_ACQPS_SYS_CLKS);
+    ADC_setupSOC(INV_DCV_ADC_MODULE, INV_DCV_ADC_SOC_NO_3,
+                 INV_DCV_ADC_TRIG_SOURCE,
+                 INV_DCV_ADC_PIN, INV_DCV_ADC_ACQPS_SYS_CLKS);
+    ADC_setupSOC(INV_DCV_ADC_MODULE, INV_DCV_ADC_SOC_NO_4,
+                 INV_DCV_ADC_TRIG_SOURCE,
+                 INV_DCV_ADC_PIN, INV_DCV_ADC_ACQPS_SYS_CLKS);
     //
     //6.solar  current sense = A3
     //
@@ -525,6 +536,12 @@ void setupADC(void)
                  SOLAR_I_ADC_TRIG_SOURCE,
                  SOLAR_I_ADC_PIN, SOLAR_I_ADC_ACQPS_SYS_CLKS);
     ADC_setupSOC(SOLAR_I_ADC_MODULE, SOLAR_I_ADC_SOC_NO_2,
+                 SOLAR_I_ADC_TRIG_SOURCE,
+                 SOLAR_I_ADC_PIN, SOLAR_I_ADC_ACQPS_SYS_CLKS);
+    ADC_setupSOC(SOLAR_I_ADC_MODULE, SOLAR_I_ADC_SOC_NO_3,
+                 SOLAR_I_ADC_TRIG_SOURCE,
+                 SOLAR_I_ADC_PIN, SOLAR_I_ADC_ACQPS_SYS_CLKS);
+    ADC_setupSOC(SOLAR_I_ADC_MODULE, SOLAR_I_ADC_SOC_NO_4,
                  SOLAR_I_ADC_TRIG_SOURCE,
                  SOLAR_I_ADC_PIN, SOLAR_I_ADC_ACQPS_SYS_CLKS);
     //

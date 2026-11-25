@@ -22,22 +22,21 @@
 #define ADC_PU_SCALE_FACTOR  (float32_t)(0.000244140625)
 
 //every things in amps solar current
-#define IDC_SOLAR_MAX_SENSE 64.0f
+#define IDC_SOLAR_MAX_SENSE 64.1f
 #define IDC_SOLAR_TRIP_LIMIT 35.0f
 #define IDC_AVG_SOLAR_TRIP_LIMIT 50.0f
-#define AVG_SOLAR_IDC 5.0f // actual oru 12 amps okke charge avunnund
-#define MAX_SOLAR_IDC (AVG_SOLAR_IDC * 2.0f)
-#define MIN_SOLAR_IDC 1.0f
+#define MAX_SOLAR_IDC 6.0f
+#define MIN_SOLAR_IDC 0.5f
 #define MAX_SOLAR_IDC_PU (MAX_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 #define MIN_SOLAR_IDC_PU (MIN_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 
 //DC voltage related
-#define VDCBUS_MAX_SENSE 89.196f
+#define VDCBUS_MAX_SENSE 91.5f
 #define VDCBUS_ABS_MIN 10.5f 
 #define VDCBUS_MIN_WARNING 10.8f
 #define VDCBUS_NORMAL 12.5f
 #define VDCBUS_ABS_MAX 14.6f
-#define VDCBUS_MAX_BATTERY_CHARGE 14.4f
+#define VDCBUS_MAX_BATTERY_CHARGE 14.1f
 #define BATTERY_VLIMIT_PU (VDCBUS_MAX_BATTERY_CHARGE/VDCBUS_MAX_SENSE)
 
 //solar voltage
@@ -48,13 +47,14 @@
 
 #define BUCK_DUTY_MAX 0.80f
 
+// Retuned for 10 kHz ISR (89.2V voltage base, 64A current base):
+// #define SOLAR_CV_KP 1.0f
+// #define SOLAR_CV_KI 0.2f
+#define SOLAR_CV_KP 0.2f
+#define SOLAR_CV_KI 0.02f
 
-// controller constants
-#define SOLAR_CV_KP 0.4f
-#define SOLAR_CV_KI 0.001f
-
-#define SOLAR_CC_KP 0.2f
-#define SOLAR_CC_KI 0.0015f
+#define SOLAR_CC_KP 0.20f  //below 0.1 and above 0.01
+#define SOLAR_CC_KI 0.023f 
 
 #define BUCK_ISR_TRIG_PWM_BASE  	 		EPWM6_BASE
 #define BUCK_ISR		                	INT_EPWM6
@@ -77,8 +77,10 @@
 //5.DC voltage sense 
 //
 #define INV_DCV_ADC_MODULE         ADCA_BASE
-#define INV_DCV_ADC_SOC_NO_1       ADC_SOC_NUMBER4
-#define INV_DCV_ADC_SOC_NO_2       ADC_SOC_NUMBER5
+#define INV_DCV_ADC_SOC_NO_1       ADC_SOC_NUMBER6
+#define INV_DCV_ADC_SOC_NO_2       ADC_SOC_NUMBER7
+#define INV_DCV_ADC_SOC_NO_3       ADC_SOC_NUMBER8
+#define INV_DCV_ADC_SOC_NO_4       ADC_SOC_NUMBER9
 #define INV_DCV_ADC_PIN            ADC_CH_ADCIN6
 #define INV_DCV_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
 #define INV_DCV_ADC_ACQPS_SYS_CLKS  50
@@ -88,8 +90,10 @@
 //6.Solar current sense
 //
 #define SOLAR_I_ADC_MODULE         ADCA_BASE
-#define SOLAR_I_ADC_SOC_NO_1       ADC_SOC_NUMBER2
-#define SOLAR_I_ADC_SOC_NO_2       ADC_SOC_NUMBER3
+#define SOLAR_I_ADC_SOC_NO_1       ADC_SOC_NUMBER0
+#define SOLAR_I_ADC_SOC_NO_2       ADC_SOC_NUMBER1
+#define SOLAR_I_ADC_SOC_NO_3       ADC_SOC_NUMBER2
+#define SOLAR_I_ADC_SOC_NO_4       ADC_SOC_NUMBER3
 #define SOLAR_I_ADC_PIN            ADC_CH_ADCIN3
 #define SOLAR_I_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
 #define SOLAR_I_ADC_ACQPS_SYS_CLKS  50
@@ -99,8 +103,8 @@
 //7.solar voltage
 //
 #define SOLAR_V_ADC_MODULE         ADCA_BASE
-#define SOLAR_V_ADC_SOC_NO_1       ADC_SOC_NUMBER0
-#define SOLAR_V_ADC_SOC_NO_2       ADC_SOC_NUMBER1
+#define SOLAR_V_ADC_SOC_NO_1       ADC_SOC_NUMBER4
+#define SOLAR_V_ADC_SOC_NO_2       ADC_SOC_NUMBER5
 #define SOLAR_V_ADC_PIN            ADC_CH_ADCIN2
 #define SOLAR_V_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM6_SOCA
 #define SOLAR_V_ADC_ACQPS_SYS_CLKS  50
@@ -125,6 +129,7 @@
 #define CLEAR_TASK_B_TIMER_OVERFLOW_FLAG    CPUTimer_clearOverflowFlag(CPUTIMER1_BASE)
 
 #define EMAVG_MACRO(in, out, multiplier) out = ((in - out) * multiplier) + out;
+#define SORT_SWAP(a, b, temp) if (a > b) { temp = a; a = b; b = temp; }
 
 //DCV Bus
 extern volatile float32_t INV_DCV_sensed_pu;
@@ -210,17 +215,52 @@ interrupt void BuckISR(void);
 
 static inline void INV_DCVoltage()
 {
-    uint16_t raw_DCV_soc1 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_1);
-    uint16_t raw_DCV_soc2 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_2); 
-    float32_t avg_DCV_raw = (float32_t)(raw_DCV_soc1 + raw_DCV_soc2) * 0.5f;
+    // uint16_t raw_DCV_soc1 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_1);
+    // uint16_t raw_DCV_soc2 = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_2); 
+    // float32_t avg_DCV_raw = (float32_t)(raw_DCV_soc1 + raw_DCV_soc2) * 0.5f;
+    // INV_DCV_sensed_pu = avg_DCV_raw * ADC_PU_SCALE_FACTOR;
+
+    uint16_t s[4];
+    s[0] = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_1);  
+    s[1] = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_2);
+    s[2] = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_3); 
+    s[3] = ADC_readResult(INV_DCV_ADCRESULTREGBASE, INV_DCV_ADC_SOC_NO_4);
+
+        // Fast inline sorting network for 4 elements to find the median
+    uint16_t temp;
+    SORT_SWAP(s[0], s[1], temp);
+    SORT_SWAP(s[2], s[3], temp);
+    SORT_SWAP(s[0], s[2], temp);
+    SORT_SWAP(s[1], s[3], temp);
+    SORT_SWAP(s[1], s[2], temp);
+
+    float32_t avg_DCV_raw = (float32_t)(s[1] + s[2]) * 0.5f;    
     INV_DCV_sensed_pu = avg_DCV_raw * ADC_PU_SCALE_FACTOR;
 }
 
 static inline void Solar_Current()
 {
-    uint16_t raw_Solar_i_soc1 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_1);
-    uint16_t raw_Solar_i_soc2 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_2);
-    float32_t avg_Solar_i_raw = (float32_t)(raw_Solar_i_soc1 + raw_Solar_i_soc2) * 0.5f;
+    // uint16_t raw_Solar_i_soc1 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_1);
+    // uint16_t raw_Solar_i_soc2 = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_2);
+    // float32_t avg_Solar_i_raw = (float32_t)(raw_Solar_i_soc1 + raw_Solar_i_soc2) * 0.5f;
+    // Solar_i_sensed_pu = avg_Solar_i_raw * ADC_PU_SCALE_FACTOR;
+
+    uint16_t s[4];
+    s[0] = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_1);  
+    s[1] = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_2); 
+    s[2] = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_3); 
+    s[3] = ADC_readResult(SOLAR_I_ADCRESULTREGBASE, SOLAR_I_ADC_SOC_NO_4); 
+
+    // Fast inline sorting network for 4 elements to find the median
+    uint16_t temp;
+    SORT_SWAP(s[0], s[1], temp);
+    SORT_SWAP(s[2], s[3], temp);
+    SORT_SWAP(s[0], s[2], temp);
+    SORT_SWAP(s[1], s[3], temp);
+    SORT_SWAP(s[1], s[2], temp);
+
+    // Average ONLY the middle two samples (s[1] and s[2]). 
+    float32_t avg_Solar_i_raw = (float32_t)(s[1] + s[2]) * 0.5f;
     Solar_i_sensed_pu = avg_Solar_i_raw * ADC_PU_SCALE_FACTOR;
 }
 
@@ -287,7 +327,6 @@ static inline void Solar_UnderVoltageReset()
     {
             grid_sync_status = 3;
             solar_I_limit_pu = 0.0f;
-            solar_dutyPU = 0.0f;
             no_solar_counter = 0;
     }
 }
