@@ -34,6 +34,12 @@ volatile uint32_t SolarChargeAttemptDelay;
 uint16_t ema_initialized ;
 uint16_t no_solar_counter ;
 
+volatile float32_t save_over_voltage_value;
+uint16_t save;
+
+volatile float32_t save_over_voltage_value_2;
+uint16_t save_2;
+
 //flags
 enum enum_boardStatus boardStatus = boardStatus_Idle;
 enum enum_boardState boardState = boardState_UPS_OFF;
@@ -153,7 +159,7 @@ __interrupt void BuckISR(void)
     guiVbus = INV_DCV_sensed_pu * VDCBUS_MAX_SENSE; 
     guiSolar_v = Solar_v_sensed_pu * VDC_SOLAR_MAX_SENSE;
 
-    EMAVG_MACRO(guiVbus, guiVbus_ema, (float32_t)0.08);
+    EMAVG_MACRO(guiVbus, guiVbus_ema, (float32_t)0.1); // need to increase this required
     EMAVG_MACRO(guiSolar_i, guiSolar_i_ema, (float32_t)0.08);
 
     if (grid_sync_status == 1)
@@ -222,7 +228,7 @@ __interrupt void BuckISR(void)
     else if (grid_sync_status == 3) 
     {
         solar_dutyPU = 0.0f;
-        updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, 0.0f);
+        updateBuckPWM(BUCK_PWM1_BASE, BUCK_PWM2_BASE, solar_dutyPU);
         buck_CC_pi.i10 = 0.0f;
         buck_CV_pi.i10 = 0.0f;
         buck_CV_pi.Umax = 0.0f;
@@ -244,6 +250,7 @@ __interrupt void BuckISR(void)
     DC_OverVoltageProtection();
     Solar_UnderVoltageReset();
     Solar_OverVoltageProtection();
+    solarOverCurrentProtection();
 
     EPWM_clearEventTriggerInterruptFlag(BUCK_ISR_TRIG_PWM_BASE);
     Interrupt_clearACKGroup(BUCK_ISR_PIE_GROUP_NO);
@@ -448,6 +455,21 @@ void setupBuckPWM(uint32_t base1, uint32_t base2, uint16_t pwm_period_ticks,
     EPWM_setDeadBandDelayPolarity(base2,EPWM_DB_FED,EPWM_DB_POLARITY_ACTIVE_LOW);
     EPWM_setDeadBandDelayPolarity(base2,EPWM_DB_RED,EPWM_DB_POLARITY_ACTIVE_HIGH);
 
+    //set up trip zone action 
+    EPWM_setTripZoneAction(base1, EPWM_TZ_ACTION_EVENT_TZA, EPWM_TZ_ACTION_LOW);
+    EPWM_setTripZoneAction(base1, EPWM_TZ_ACTION_EVENT_TZB, EPWM_TZ_ACTION_LOW);
+    EPWM_setTripZoneAction(base2, EPWM_TZ_ACTION_EVENT_TZA, EPWM_TZ_ACTION_LOW);
+    EPWM_setTripZoneAction(base2, EPWM_TZ_ACTION_EVENT_TZB, EPWM_TZ_ACTION_LOW);
+
+    // Clear any spurious trip
+    EPWM_clearTripZoneFlag(base1,(EPWM_TZ_FLAG_OST |
+                                  EPWM_TZ_FLAG_CBC |
+                                  EPWM_TZ_FLAG_DCAEVT1|
+                                  EPWM_TZ_FLAG_DCBEVT1));
+    EPWM_clearTripZoneFlag(base2,(EPWM_TZ_FLAG_OST |
+                                  EPWM_TZ_FLAG_CBC |
+                                  EPWM_TZ_FLAG_DCAEVT1|
+                                  EPWM_TZ_FLAG_DCBEVT1));
     //
     // configure PWM 1 as master and Phase 2 as slaves and let it
     // pass the sync in pulse from PWM1
@@ -592,6 +614,11 @@ void initGlobalVariables(void)
     SolarChargeAttemptDelay = 0;
     ema_initialized = 0;
     no_solar_counter = 0;
+
+    save_over_voltage_value = 0.0f;
+    save = 0;
+    save_over_voltage_value_2 = 0.0f;
+    save_2 = 0;
 }
 
 void updateBoardStatus(void)

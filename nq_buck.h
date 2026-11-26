@@ -11,32 +11,32 @@
 
 #define PWMSYSCLOCK_FREQ (120*1000000)
 
-#define BUCK_PWM_SWITCHING_FREQUENCY (80000) // 80 khz
+#define BUCK_PWM_SWITCHING_FREQUENCY (70000) // 70 khz
 #define BUCK_DEADBAND_US 0.5 // what is the value
 #define BUCK_PWM_PERIOD (PWMSYSCLOCK_FREQ)/(BUCK_PWM_SWITCHING_FREQUENCY)
 #define BUCK_DEADBAND_PWM_COUNT (int)((float)BUCK_DEADBAND_US*(float)PWMSYSCLOCK_FREQ*(float)0.000001)
 
-#define	CNTRL_ISR_FREQ_RATIO	8
+#define	CNTRL_ISR_FREQ_RATIO	7
 #define ISR_CONTROL_FREQUENCY (BUCK_PWM_SWITCHING_FREQUENCY)/(CNTRL_ISR_FREQ_RATIO)
 
 #define ADC_PU_SCALE_FACTOR  (float32_t)(0.000244140625)
 
 //every things in amps solar current
-#define IDC_SOLAR_MAX_SENSE 64.1f
-#define IDC_SOLAR_TRIP_LIMIT 35.0f
+#define IDC_SOLAR_MAX_SENSE 64.5f
+#define IDC_SOLAR_TRIP_LIMIT 50.0f
 #define IDC_AVG_SOLAR_TRIP_LIMIT 50.0f
-#define MAX_SOLAR_IDC 6.0f
+#define MAX_SOLAR_IDC 24.0f
 #define MIN_SOLAR_IDC 0.5f
 #define MAX_SOLAR_IDC_PU (MAX_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 #define MIN_SOLAR_IDC_PU (MIN_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 
 //DC voltage related
-#define VDCBUS_MAX_SENSE 91.5f
+#define VDCBUS_MAX_SENSE 91.0f
 #define VDCBUS_ABS_MIN 10.5f 
 #define VDCBUS_MIN_WARNING 10.8f
 #define VDCBUS_NORMAL 12.5f
-#define VDCBUS_ABS_MAX 14.6f
-#define VDCBUS_MAX_BATTERY_CHARGE 14.1f
+#define VDCBUS_ABS_MAX 14.5f
+#define VDCBUS_MAX_BATTERY_CHARGE 13.8f
 #define BATTERY_VLIMIT_PU (VDCBUS_MAX_BATTERY_CHARGE/VDCBUS_MAX_SENSE)
 
 //solar voltage
@@ -53,7 +53,7 @@
 #define SOLAR_CV_KP 0.2f
 #define SOLAR_CV_KI 0.02f
 
-#define SOLAR_CC_KP 0.20f  //below 0.1 and above 0.01
+#define SOLAR_CC_KP 0.3f  //below 0.1 and above 0.01
 #define SOLAR_CC_KI 0.023f 
 
 #define BUCK_ISR_TRIG_PWM_BASE  	 		EPWM6_BASE
@@ -163,6 +163,10 @@ extern volatile uint32_t SolarChargeAttemptDelay;
 extern uint16_t ema_initialized ;
 extern uint16_t no_solar_counter ;
 
+extern volatile float32_t save_over_voltage_value;
+extern uint16_t save;
+extern volatile float32_t save_over_voltage_value_2;
+extern uint16_t save_2;
 
 enum enum_boardStatus {
     boardStatus_Idle = 0,
@@ -177,6 +181,7 @@ enum enum_boardStatus {
     boardStatus_LOWbatteryStandbyMode = 9,
     boardStatus_OverLoadTrip = 10,
     boardStatus_DCoverSolarVoltageTrip = 11,
+    boardStatus_DCoverSolarCurrentTrip = 12,
 };
 extern enum enum_boardStatus boardStatus;
 
@@ -306,7 +311,7 @@ static inline void DC_UnderVoltageProtection()
     }
 }
 
-static inline void DC_OverVoltageProtection()
+static inline void DC_OverVoltageProtection() // REQUIRED 2 LIAR OF PROTECTION ONE FOR WIND BACK ONE FOR ABSOLUTE TRIP
 {
     if(guiVbus_ema >= VDCBUS_ABS_MAX)
     {
@@ -314,6 +319,13 @@ static inline void DC_OverVoltageProtection()
         EPWM_forceTripZoneEvent(BUCK_PWM2_BASE,EPWM_TZ_FORCE_EVENT_OST);
         boardStatus = boardStatus_DCoverVoltageTrip;
         boardState = boardState_TripCondition;
+        save_over_voltage_value_2 = guiVbus_ema;
+        if (save == 0)
+        {
+            save_over_voltage_value = guiVbus_ema;
+            save = 1;
+            save_2 = 1;
+        }
             solar_I_limit_pu = 0.0f;
             solar_dutyPU = 0.0f;
             no_solar_counter = 0;
@@ -350,7 +362,14 @@ static inline void solarOverCurrentProtection()
 {
     if (guiSolar_i >= IDC_SOLAR_TRIP_LIMIT)
     {
-      //
+        EPWM_forceTripZoneEvent(BUCK_PWM1_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        EPWM_forceTripZoneEvent(BUCK_PWM2_BASE,EPWM_TZ_FORCE_EVENT_OST);
+        boardStatus = boardStatus_DCoverSolarCurrentTrip;
+        boardState = boardState_TripCondition;
+            solar_I_limit_pu = 0.0f;
+            solar_dutyPU = 0.0f;
+            no_solar_counter = 0;
+            grid_sync_status = 0;
     }
 }
 //    // also we need low solar current sudden stop // cmpss lite use that
