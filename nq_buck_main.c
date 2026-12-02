@@ -5,6 +5,7 @@ DCL_PI buck_CC_pi = PI_DEFAULTS; // Inner Current Loop for charging
 
 //DCV Bus
 volatile float32_t INV_DCV_sensed_pu;
+volatile float32_t INV_DCI_sensed_pu;
 
 //solar current 
 volatile float32_t Solar_i_sensed_pu;
@@ -17,6 +18,7 @@ volatile float32_t guiVbus_ema;
 volatile float32_t guiSolar_i;
 volatile float32_t guiSolar_i_ema;
 volatile float32_t guiSolar_v;
+volatile float32_t guiInv_i;
 
 
 //
@@ -154,16 +156,35 @@ __interrupt void BuckISR(void)
     Solar_Voltage();
     Solar_Current();
     INV_DCVoltage();
+    INV_DCCurrent();
     
     guiSolar_i = Solar_i_sensed_pu * IDC_SOLAR_MAX_SENSE;
     guiVbus = INV_DCV_sensed_pu * VDCBUS_MAX_SENSE; 
     guiSolar_v = Solar_v_sensed_pu * VDC_SOLAR_MAX_SENSE;
+    guiInv_i = INV_DCI_sensed_pu * IDC_INV_MAX_SENSE;
 
     EMAVG_MACRO(guiVbus, guiVbus_ema, (float32_t)0.1); // need to increase this required
     EMAVG_MACRO(guiSolar_i, guiSolar_i_ema, (float32_t)0.08);
 
     if (grid_sync_status == 1)
     {
+        // load supporting code for testing.
+        // float32_t load_a = 0.0f;
+        // if (guiInv_i_avg > 0.0f)
+        // {
+        //     load_a = guiInv_i_avg;
+        // }
+        // float32_t target_pu = (BATT_CHG_MAX_A + load_a) / IDC_SOLAR_MAX_SENSE;
+        // if (target_pu > MAX_SOLAR_IDC_PU) target_pu = MAX_SOLAR_IDC_PU;
+
+        // if (solar_I_limit_pu < target_pu) {                 // ramp up slowly (~6.5 A/s)
+        //     solar_I_limit_pu += 0.00001f;
+        //     if (solar_I_limit_pu > target_pu) solar_I_limit_pu = target_pu;
+        // } else {
+        //     solar_I_limit_pu = target_pu;                   // come down immediately
+        // }
+        // buck_CV_pi.Umax = solar_I_limit_pu;
+
         if (solar_I_limit_pu < MAX_SOLAR_IDC_PU)
         {
             solar_I_limit_pu += 0.00001f; // Takes ~1 seconds to reach 5A at 10kHz
@@ -172,6 +193,7 @@ __interrupt void BuckISR(void)
                 solar_I_limit_pu = MAX_SOLAR_IDC_PU;  //thus section inverter code nte sideil added cheyyanam pinne
             }
             buck_CV_pi.Umax = solar_I_limit_pu;
+            if (buck_CV_pi.i10 > buck_CV_pi.Umax) buck_CV_pi.i10 = buck_CV_pi.Umax;   // essential, see below
         }
             // 2. OUTER CV LOOP
         float32_t dc_bus_filtered_pu = guiVbus_ema / VDCBUS_MAX_SENSE;
@@ -179,6 +201,7 @@ __interrupt void BuckISR(void)
         solar_I_dynamic_ref = DCL_runPI_C3(&buck_CV_pi, BATTERY_VLIMIT_PU, dc_bus_filtered_pu);
 
         // // 3. BATTERY FULL CUT-OFF (200mA threshold to prevent reverse discharge)
+        // if (solar_I_dynamic_ref < MIN_SOLAR_IDC_PU && solar_I_limit_pu >= target_pu)
         if (solar_I_dynamic_ref < MIN_SOLAR_IDC_PU && solar_I_limit_pu >= MAX_SOLAR_IDC_PU)
         {
             solar_dutyPU = 0.0f;
@@ -338,8 +361,8 @@ void B2(void)
                 solar_dutyPU = 0.0f;
                 no_solar_counter = 0;
                 grid_sync_status = 1;
-                EPWM_clearTripZoneFlag(BUCK_PWM1_BASE, EPWM_TZ_FLAG_OST);
-                EPWM_clearTripZoneFlag(BUCK_PWM2_BASE, EPWM_TZ_FLAG_OST);
+                EPWM_clearTripZoneFlag(BUCK_PWM1_BASE, (EPWM_TZ_INTERRUPT | EPWM_TZ_FLAG_OST | EPWM_TZ_FLAG_CBC));
+                EPWM_clearTripZoneFlag(BUCK_PWM2_BASE, (EPWM_TZ_INTERRUPT | EPWM_TZ_FLAG_OST | EPWM_TZ_FLAG_CBC));
                 boardState = boardState_UPS_ON;
             }
             break;
@@ -365,6 +388,9 @@ void B2(void)
                 solar_dutyPU = 0.0f;
                 no_solar_counter = 0;
                 grid_sync_status = 0;
+                buck_CC_pi.i10 = 0.0f;  buck_CC_pi.i6 = 1.0f;
+                buck_CV_pi.i10 = 0.0f;  buck_CV_pi.i6 = 1.0f;
+                buck_CV_pi.Umax = 0.0f;
             if (GPIO_readPin(GPIO_RESET_SWITCH) == 0 && GPIO_readPin(GPIO_INV_SWITCH) == 1) // clear the fault and press the reset button after turn of the inverter switch
             {
                 boardState = boardState_UPS_OFF;
@@ -460,6 +486,9 @@ void setupBuckPWM(uint32_t base1, uint32_t base2, uint16_t pwm_period_ticks,
     EPWM_setTripZoneAction(base1, EPWM_TZ_ACTION_EVENT_TZB, EPWM_TZ_ACTION_LOW);
     EPWM_setTripZoneAction(base2, EPWM_TZ_ACTION_EVENT_TZA, EPWM_TZ_ACTION_LOW);
     EPWM_setTripZoneAction(base2, EPWM_TZ_ACTION_EVENT_TZB, EPWM_TZ_ACTION_LOW);
+
+    EPWM_enableTripZoneSignals(base1, EPWM_TZ_SIGNAL_CBC6);   // CPU halted -> outputs low
+    EPWM_enableTripZoneSignals(base2, EPWM_TZ_SIGNAL_CBC6);
 
     // Clear any spurious trip
     EPWM_clearTripZoneFlag(base1,(EPWM_TZ_FLAG_OST |
@@ -577,6 +606,16 @@ void setupADC(void)
                  SOLAR_V_ADC_TRIG_SOURCE,
                  SOLAR_V_ADC_PIN, SOLAR_V_ADC_ACQPS_SYS_CLKS);
 
+    //
+    //5.DC current sense = C2
+    //
+    ADC_setupSOC(INV_DCI_ADC_MODULE, INV_DCI_ADC_SOC_NO_1,
+                 INV_DCI_ADC_TRIG_SOURCE,
+                 INV_DCI_ADC_PIN, INV_DCI_ADC_ACQPS_SYS_CLKS);
+    ADC_setupSOC(INV_DCI_ADC_MODULE, INV_DCI_ADC_SOC_NO_2,
+                 INV_DCI_ADC_TRIG_SOURCE,
+                 INV_DCI_ADC_PIN, INV_DCI_ADC_ACQPS_SYS_CLKS);
+
 }
 
 void setupADCtrigg(void)
@@ -590,6 +629,7 @@ void initGlobalVariables(void)
 {
     //DCV Bus
     INV_DCV_sensed_pu = 0.0f;
+    INV_DCI_sensed_pu = 0.0f;
 
     //solar current 
     Solar_i_sensed_pu = 0.0f;
@@ -608,6 +648,7 @@ void initGlobalVariables(void)
     guiVbus_ema = 0.0f;
     guiSolar_i_ema = 0.0f;
     guiSolar_i = 0.0f;
+    guiInv_i = 0.0f;
     guiSolar_v = 0.0f;
     solar_dutyPU = 0.0f;
 
@@ -619,6 +660,10 @@ void initGlobalVariables(void)
     save = 0;
     save_over_voltage_value_2 = 0.0f;
     save_2 = 0;
+
+    buck_CC_pi.i10 = 0.0f;  buck_CC_pi.i6 = 1.0f;
+    buck_CV_pi.i10 = 0.0f;  buck_CV_pi.i6 = 1.0f;
+    buck_CV_pi.Umax = 0.0f;
 }
 
 void updateBoardStatus(void)

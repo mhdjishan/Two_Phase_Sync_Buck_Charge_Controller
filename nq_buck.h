@@ -30,6 +30,12 @@
 #define MAX_SOLAR_IDC_PU (MAX_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 #define MIN_SOLAR_IDC_PU (MIN_SOLAR_IDC / IDC_SOLAR_MAX_SENSE)
 
+//
+//for battery + load support system
+// #define BATT_CHG_MAX_A   25.0f    // max current into the battery
+// #define MAX_SOLAR_IDC    35.0f    // max charger output current (was 23/25)
+//
+
 //DC voltage related
 #define VDCBUS_MAX_SENSE 91.0f
 #define VDCBUS_ABS_MIN 10.5f 
@@ -44,6 +50,11 @@
 #define SOLAR_ABS_MIN 15.0f
 #define SOLAR_RESET_V 25.0f
 #define SOLAR_ABS_MAX 150.0f
+
+
+//DC current related
+#define IDC_INV_TRIP_LIMIT 350.0f // starting spike und so ith mattendi varum may 2 limit needed  
+#define IDC_INV_MAX_SENSE 400.0f
 
 #define BUCK_DUTY_MAX 0.80f
 
@@ -110,6 +121,16 @@
 #define SOLAR_V_ADC_ACQPS_SYS_CLKS  50
 #define SOLAR_V_ADCRESULTREGBASE   ADCARESULT_BASE
 
+//
+//4.DC current sense 
+//
+#define INV_DCI_ADC_MODULE         ADCC_BASE
+#define INV_DCI_ADC_SOC_NO_1       ADC_SOC_NUMBER0
+#define INV_DCI_ADC_SOC_NO_2       ADC_SOC_NUMBER1
+#define INV_DCI_ADC_PIN            ADC_CH_ADCIN2
+#define INV_DCI_ADC_TRIG_SOURCE    ADC_TRIGGER_EPWM1_SOCA
+#define INV_DCI_ADC_ACQPS_SYS_CLKS  50
+#define INV_DCI_ADCRESULTREGBASE   ADCCRESULT_BASE
 
 #define GPIO_PROFILING1             24
 #define GPIO_PROFILING1_SET         GPIO_GPASET_GPIO24
@@ -133,6 +154,7 @@
 
 //DCV Bus
 extern volatile float32_t INV_DCV_sensed_pu;
+extern volatile float32_t INV_DCI_sensed_pu;
 
 //solar current 
 extern volatile float32_t Solar_i_sensed_pu;
@@ -278,6 +300,14 @@ static inline void Solar_Voltage()
     Solar_v_sensed_pu = avg_Solar_v_raw * ADC_PU_SCALE_FACTOR;
 }
 
+static inline void INV_DCCurrent()
+{
+    uint16_t raw_DCI_soc1 = ADC_readResult(INV_DCI_ADCRESULTREGBASE, INV_DCI_ADC_SOC_NO_1);
+    uint16_t raw_DCI_soc2 = ADC_readResult(INV_DCI_ADCRESULTREGBASE, INV_DCI_ADC_SOC_NO_2); 
+    float32_t avg_DCI_raw = (float32_t)(raw_DCI_soc1 + raw_DCI_soc2) * 0.5f;
+    INV_DCI_sensed_pu = avg_DCI_raw * ADC_PU_SCALE_FACTOR;
+}
+
 static inline void updateBuckPWM(uint32_t base1, uint32_t base2, float32_t duty)
 {
     // Convert float duty to hardware timer ticks
@@ -335,7 +365,7 @@ static inline void DC_OverVoltageProtection() // REQUIRED 2 LIAR OF PROTECTION O
 
 static inline void Solar_UnderVoltageReset()
 {
-    if(guiSolar_v <= SOLAR_ABS_MIN)
+    if ((boardState != boardState_TripCondition) && (guiSolar_v <= SOLAR_ABS_MIN))
     {
             grid_sync_status = 3;
             solar_I_limit_pu = 0.0f;
@@ -374,3 +404,89 @@ static inline void solarOverCurrentProtection()
 }
 //    // also we need low solar current sudden stop // cmpss lite use that
 #endif
+
+// #define BATT_CHG_TRIP_A         30.0f   // into the battery, sustained (limit is 25 A)
+// #define BATT_CHG_TRIP_SAMPLES   2000U   // 200 ms
+// #define RUNAWAY_VL_V            3.0f    // average volts across the inductors
+// #define RUNAWAY_SAMPLES         5U      // 0.5 ms
+// #define DEADTIME_DUTY_LOSS      0.035f  // time_deadband × fsw = 0.5 µs × 70 kHz
+
+// extern volatile float32_t runawayVlMax;   // define in your .c file; watch it in CCS
+
+// static inline void tripBuck(enum enum_boardStatus why)
+// {
+//     EPWM_forceTripZoneEvent(BUCK_PWM1_BASE, EPWM_TZ_FORCE_EVENT_OST);
+//     EPWM_forceTripZoneEvent(BUCK_PWM2_BASE, EPWM_TZ_FORCE_EVENT_OST);
+//     if (boardState != boardState_TripCondition)
+//     {
+//         boardStatus = why;
+//         boardState  = boardState_TripCondition;
+//     }
+//     solar_I_limit_pu = 0.0f;
+//     solar_dutyPU     = 0.0f;
+//     no_solar_counter = 0;
+//     grid_sync_status = 0;
+// }
+
+// // // Sustained converter overcurrent: the 35 A limit should never be exceeded for long.
+// // static inline void solarAvgOverCurrentProtection(void)
+// // {
+// //     // static uint16_t cnt = 0;
+// //     if (guiSolar_i_ema >= IDC_AVG_TRIP_A)
+// //     {
+// //         if (cnt < no_of_samples) 
+// //         {
+// //           cnt ++ ;
+// //         }
+// //         else
+// //         {
+// //             tripBuck(boardStatus_DCoverSolarCurrentTrip);
+// //             cnt = 0 ;
+// //         }
+// //     }
+// // }
+
+// // Battery charge overcurrent: charger current minus load current.
+// // Catches a wrong load reading or a bad limit calculation.
+// // static inline void batteryChargeOverCurrentProtection(void)
+// // {
+// //     // give a samples counter for conformation
+// //     static uint16_t cnt = 0;
+// //     float32_t ibatt = guiSolar_i_ema - guiInv_i_avg;   // into the battery
+// //     if (ibatt >= BATT_CHG_TRIP_A)
+// //     {
+// //         tripBuck(boardStatus_DCoverChargingCurrentTrip);
+// //     }
+// // }
+
+// //
+// // Current-runaway check (independent of the current sensor).
+// // In steady state (duty - deadtime loss) * Vin ~= Vbat. If the average voltage
+// // across the inductors stays high, the current is ramping up fast: either the
+// // current sensor is wrong, or the input recovered while the duty was high.
+// // Watch runawayVlMax during normal charging first, then set RUNAWAY_VL_V
+// // a couple of volts above the highest value you see.
+// //
+// static inline void currentRunawayCheck(void)
+// {
+//     static uint16_t cnt = 0;
+//     float32_t vl = (solar_dutyPU - DEADTIME_DUTY_LOSS) * guiSolar_v - guiVbus;
+//     uint16_t active = (grid_sync_status == 1) ? 1U : 0U;
+//     if (active && (vl > runawayVlMax))
+//     {
+//         runawayVlMax = vl; // Watch runawayVlMax during normal charging first, then set RUNAWAY_VL_V
+//     }
+//     if (active && (vl > RUNAWAY_VL_V))
+//     {
+//         if (cnt < no_of_samples) 
+//         {
+//           cnt ++ ;
+//         }
+//         else
+//         {
+//             tripBuck(boardStatus_OverCurrentTrip);
+//             cnt = 0 ;
+//         }  
+//     }
+// }
+

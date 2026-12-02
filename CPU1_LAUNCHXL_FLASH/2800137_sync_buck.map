@@ -1,7 +1,7 @@
 ******************************************************************************
              TMS320C2000 Linker PC v22.6.3                     
 ******************************************************************************
->> Linked Thu Nov 26 13:56:33 2026
+>> Linked Fri Nov 27 09:54:23 2026
 
 OUTPUT FILE NAME:   <2800137_sync_buck.out>
 ENTRY POINT SYMBOL: "code_start"  address: 00080000
@@ -14,11 +14,11 @@ MEMORY CONFIGURATION
   BOOT_RSVD             00000002   00000126  00000000  00000126  RWIX
   RAMM0                 00000128   000002d8  00000000  000002d8  RWIX
   RAMM1                 00000400   000003f8  00000200  000001f8  RWIX
-  RAMLS0                00008000   00002000  0000046c  00001b94  RWIX
+  RAMLS0                00008000   00002000  000004a1  00001b5f  RWIX
   RAMLS1                0000a000   00001ff8  00000000  00001ff8  RWIX
   BEGIN                 00080000   00000002  00000002  00000000  RWIX
-  FLASH_BANK0_SEC_0_7   00080002   00001ffe  0000042e  00001bd0  RWIX
-  FLASH_BANK0_SEC_8_15  00082000   00002000  00001706  000008fa  RWIX
+  FLASH_BANK0_SEC_0_7   00080002   00001ffe  0000045b  00001ba3  RWIX
+  FLASH_BANK0_SEC_8_15  00082000   00002000  000017b4  0000084c  RWIX
   FLASH_BANK0_SEC_16_23 00084000   00002000  00000000  00002000  RWIX
   FLASH_BANK0_SEC_24_31 00086000   00002000  00000000  00002000  RWIX
   FLASH_BANK0_SEC_32_39 00088000   00002000  000002b2  00001d4e  RWIX
@@ -45,126 +45,125 @@ codestart
 *          0    00080000    00000002     
                   00080000    00000002     f280013x_codestartbranch.obj (codestart)
 
-.cinit     0    00080410    00000026     
-                  00080410    00000013     (.cinit..data.load) [load image, compression = lzss]
-                  00080423    00000001     --HOLE-- [fill = 0]
-                  00080424    00000006     (__TI_handler_table)
-                  0008042a    00000004     (.cinit..bss.load) [load image, compression = zero_init]
-                  0008042e    00000008     (__TI_cinit_table)
+.cinit     0    00080448    00000022     
+                  00080448    00000010     (.cinit..data.load) [load image, compression = lzss]
+                  00080458    00000006     (__TI_handler_table)
+                  0008045e    00000004     (.cinit..bss.load) [load image, compression = zero_init]
+                  00080462    00000008     (__TI_cinit_table)
 
 .reset     0    003fffc0    00000000     DSECT
 
 .stack     0    00000400    00000200     UNINITIALIZED
                   00000400    00000200     --HOLE--
 
-.bss       0    00008440    0000002c     UNINITIALIZED
-                  00008440    0000002c     nq_buck_main.obj (.bss)
+.bss       0    00008480    00000030     UNINITIALIZED
+                  00008480    00000030     nq_buck_main.obj (.bss)
 
 .init_array 
 *          0    00080008    00000000     UNINITIALIZED
 
-.data      0    00008408    00000038     UNINITIALIZED
-                  00008408    0000002e     nq_buck_main.obj (.data)
-                  00008436    00000006     rts2800_fpu32_eabi.lib : exit.c.obj (.data)
-                  0000843c    00000002                            : _lock.c.obj (.data:_lock)
-                  0000843e    00000002                            : _lock.c.obj (.data:_unlock)
+.data      0    0000843a    00000038     UNINITIALIZED
+                  0000843a    00000006     rts2800_fpu32_eabi.lib : exit.c.obj (.data)
+                  00008440    0000002e     nq_buck_main.obj (.data)
+                  0000846e    00000002     rts2800_fpu32_eabi.lib : _lock.c.obj (.data:_lock)
+                  00008470    00000002                            : _lock.c.obj (.data:_unlock)
 
 .TI.ramfunc 
-*          0    00080008    00000408     RUN ADDR = 00008000
-                  00080008    0000031e     nq_buck_main.obj (.TI.ramfunc:BuckISR)
-                  00080326    00000051     driverlib.lib : flash.obj (.TI.ramfunc:Flash_initModule)
-                  00080377    00000022                   : flash.obj (.TI.ramfunc:Flash_setWaitstates)
-                  00080399    00000018                   : flash.obj (.TI.ramfunc:Flash_disableCache)
-                  000803b1    00000018                   : flash.obj (.TI.ramfunc:Flash_disablePrefetch)
-                  000803c9    00000017                   : flash.obj (.TI.ramfunc:Flash_enableCache)
-                  000803e0    00000016                   : flash.obj (.TI.ramfunc:Flash_enableECC)
-                  000803f6    00000016                   : flash.obj (.TI.ramfunc:Flash_enablePrefetch)
-                  0008040c    00000004                   : sysctl.obj (.TI.ramfunc)
+*          0    00080008    00000439     RUN ADDR = 00008000
+                  00080008    0000034f     nq_buck_main.obj (.TI.ramfunc:BuckISR)
+                  00080357    00000051     driverlib.lib : flash.obj (.TI.ramfunc:Flash_initModule)
+                  000803a8    00000022                   : flash.obj (.TI.ramfunc:Flash_setWaitstates)
+                  000803ca    00000018                   : flash.obj (.TI.ramfunc:Flash_disableCache)
+                  000803e2    00000018                   : flash.obj (.TI.ramfunc:Flash_disablePrefetch)
+                  000803fa    00000017                   : flash.obj (.TI.ramfunc:Flash_enableCache)
+                  00080411    00000016                   : flash.obj (.TI.ramfunc:Flash_enableECC)
+                  00080427    00000016                   : flash.obj (.TI.ramfunc:Flash_enablePrefetch)
+                  0008043d    00000004                   : sysctl.obj (.TI.ramfunc)
 
-dclfuncs   0    00080410    00000000     UNINITIALIZEDRUN ADDR = 00008408
+dclfuncs   0    00080441    00000000     UNINITIALIZEDRUN ADDR = 00008439
 
-.text      0    00082000    00001706     
-                  00082000    00000852     nq_buck_main.obj (.text:setupBuckPWM)
-                  00082852    0000013d     driverlib.lib : sysctl.obj (.text:SysCtl_setClock)
-                  0008298f    000000ea                   : sysctl.obj (.text:SysCtl_isPLLValid)
-                  00082a79    000000ac                   : gpio.obj (.text:GPIO_setAnalogMode)
-                  00082b25    000000a4     nq_buck_main.obj (.text:main)
-                  00082bc9    000000a3     nq_buck_main.obj (.text:setupADC)
-                  00082c6c    00000088     rts2800_fpu32_eabi.lib : fs_div28.asm.obj (.text)
-                  00082cf4    00000084     nq_buck_main.obj (.text:B2)
-                  00082d78    00000073     driverlib.lib : sysctl.obj (.text:DCC_setCounterSeeds)
-                  00082deb    00000071     device.obj (.text:Device_enableAllPeripherals)
-                  00082e5c    00000067     device.obj (.text:Device_init)
-                  00082ec3    00000065     driverlib.lib : sysctl.obj (.text:SysCtl_getClock)
-                  00082f28    00000052                   : gpio.obj (.text:GPIO_setPadConfig)
-                  00082f7a    0000004c                   : adc.obj (.text:ADC_setOffsetTrimAll)
-                  00082fc6    00000047     nq_buck_main.obj (.text:CpuTimers)
-                  0008300d    00000047     driverlib.lib : sysctl.obj (.text:SysCtl_selectOscSource)
-                  00083054    00000046                   : sysctl.obj (.text:SysCtl_selectXTAL)
-                  0008309a    00000044                   : gpio.obj (.text:GPIO_isPinValid)
-                  000830de    00000040                   : sysctl.obj (.text:SysCtl_pollX1Counter)
-                  0008311e    0000003d                   : interrupt.obj (.text:Interrupt_initModule)
-                  0008315b    0000003b     nq_buck_main.obj (.text:setupPWMgpio)
-                  00083196    00000039     driverlib.lib : gpio.obj (.text:GPIO_setQualificationPeriod)
-                  000831cf    00000037                   : gpio.obj (.text:GPIO_setPinConfig)
-                  00083206    00000037                   : gpio.obj (.text:GPIO_setQualificationMode)
-                  0008323d    00000037                   : interrupt.obj (.text:Interrupt_enable)
-                  00083274    00000031                   : gpio.obj (.text:GPIO_setDirectionMode)
-                  000832a5    0000002e     rts2800_fpu32_eabi.lib : copy_decompress_lzss.c.obj (.text:decompress:lzss)
-                  000832d3    0000002b                            : autoinit.c.obj (.text:__TI_auto_init_nobinit_nopinit)
-                  000832fe    0000002a     nq_buck_main.obj (.text:initGlobalVariables)
-                  00083328    00000029     rts2800_fpu32_eabi.lib : exit.c.obj (.text)
-                  00083351    00000027     driverlib.lib : adc.obj (.text:ADC_setVREF)
-                  00083378    00000025                   : sysctl.obj (.text:SysCtl_selectXTALSingleEnded)
-                  0008339d    00000024                   : sysctl.obj (.text:DCC_enableSingleShotMode)
-                  000833c1    0000001f                   : flash.obj (.text:Flash_writeTrims)
-                  000833e0    0000001e                   : sysctl.obj (.text:DCC_setCounter0ClkSource)
-                  000833fe    0000001e                   : sysctl.obj (.text:DCC_setCounter1ClkSource)
-                  0008341c    0000001e                   : interrupt.obj (.text:Interrupt_initVectorTable)
-                  0008343a    0000001d     rts2800_fpu32_eabi.lib : memcpy.c.obj (.text)
-                  00083457    0000001b     driverlib.lib : sysctl.obj (.text:SysCtl_setIntOSC2_Mode)
-                  00083472    0000001b     nq_buck_main.obj (.text:setupADCtrigg)
-                  0008348d    0000001a     driverlib.lib : sysctl.obj (.text:SysCtl_getLowSpeedClock)
-                  000834a7    0000001a     nq_buck_main.obj (.text:setupResetSwitchGPIO)
-                  000834c1    0000001a     nq_buck_main.obj (.text:setupSwitchGPIO)
-                  000834db    00000019     driverlib.lib : sysctl.obj (.text:SysCtl_setPLLSysClk)
-                  000834f4    00000017                   : cputimer.obj (.text:CPUTimer_isBaseValid)
-                  0008350b    00000017                   : sysctl.obj (.text:SysCtl_enablePeripheral)
-                  00083522    00000017     rts2800_fpu32_eabi.lib : boot28.asm.obj (.text)
-                  00083539    00000016     driverlib.lib : sysctl.obj (.text:DCC_disableDoneSignal)
-                  0008354f    00000016                   : interrupt.obj (.text:Interrupt_defaultHandler)
-                  00083565    00000015     nq_buck_main.obj (.text:A0)
-                  0008357a    00000015     nq_buck_main.obj (.text:B0)
-                  0008358f    00000015     driverlib.lib : sysctl.obj (.text:DCC_clearDoneFlag)
-                  000835a4    00000015                   : sysctl.obj (.text:DCC_clearErrorFlag)
-                  000835b9    00000015                   : sysctl.obj (.text:DCC_disableErrorSignal)
-                  000835ce    00000014                   : sysctl.obj (.text:DCC_disableModule)
-                  000835e2    00000014                   : sysctl.obj (.text:DCC_enableModule)
-                  000835f6    00000013                   : adc.obj (.text:ADC_isBaseValid)
-                  00083609    00000013                   : cputimer.obj (.text:CPUTimer_setEmulationMode)
-                  0008361c    00000010                   : sysctl.obj (.text:DCC_isBaseValid)
-                  0008362c    00000010     device.obj (.text:Device_initGPIO)
-                  0008363c    00000010     driverlib.lib : flash.obj (.text:Flash_isCtrlBaseValid)
-                  0008364c    00000010                   : flash.obj (.text:Flash_isECCBaseValid)
-                  0008365c    0000000e     nq_buck_main.obj (.text:setupProfilingGPIO)
-                  0008366a    0000000d     driverlib.lib : interrupt.obj (.text:Interrupt_disableGlobal)
-                  00083677    0000000d                   : interrupt.obj (.text:Interrupt_enableGlobal)
-                  00083684    0000000d     rts2800_fpu32_eabi.lib : copy_zero_init.c.obj (.text:decompress:ZI:__TI_zero_init_nomemset)
-                  00083691    0000000c                            : args_main.c.obj (.text)
-                  0008369d    0000000c     nq_buck_main.obj (.text:updateBoardStatus)
-                  000836a9    0000000b     driverlib.lib : sysctl.obj (.text:SysCtl_isMCDClockFailureDetected)
-                  000836b4    0000000a                   : sysctl.obj (.text:ASysCtl_getExtROscStatus)
-                  000836be    0000000a                   : interrupt.obj (.text:Interrupt_illegalOperationHandler)
-                  000836c8    0000000a                   : interrupt.obj (.text:Interrupt_nmiHandler)
-                  000836d2    00000009     rts2800_fpu32_eabi.lib : _lock.c.obj (.text)
-                  000836db    00000008     nq_buck_main.obj (.text:B1)
-                  000836e3    00000008     rts2800_fpu32_eabi.lib : copy_decompress_none.c.obj (.text:decompress:none)
-                  000836eb    00000008     f280013x_codestartbranch.obj (.text)
-                  000836f3    00000007     driverlib.lib : sysctl.obj (.text:SysCtl_resetMCD)
-                  000836fa    00000006     nq_buck_main.obj (.text:A1)
-                  00083700    00000003     device.obj (.text:__error__)
-                  00083703    00000002     rts2800_fpu32_eabi.lib : pre_init.c.obj (.text)
-                  00083705    00000001                            : startup.c.obj (.text)
+.text      0    00082000    000017b4     
+                  00082000    000008a8     nq_buck_main.obj (.text:setupBuckPWM)
+                  000828a8    0000013d     driverlib.lib : sysctl.obj (.text:SysCtl_setClock)
+                  000829e5    000000ea                   : sysctl.obj (.text:SysCtl_isPLLValid)
+                  00082acf    000000b7     nq_buck_main.obj (.text:setupADC)
+                  00082b86    000000ac     driverlib.lib : gpio.obj (.text:GPIO_setAnalogMode)
+                  00082c32    000000a4     nq_buck_main.obj (.text:main)
+                  00082cd6    0000009e     nq_buck_main.obj (.text:B2)
+                  00082d74    00000088     rts2800_fpu32_eabi.lib : fs_div28.asm.obj (.text)
+                  00082dfc    00000073     driverlib.lib : sysctl.obj (.text:DCC_setCounterSeeds)
+                  00082e6f    00000071     device.obj (.text:Device_enableAllPeripherals)
+                  00082ee0    00000067     device.obj (.text:Device_init)
+                  00082f47    00000065     driverlib.lib : sysctl.obj (.text:SysCtl_getClock)
+                  00082fac    00000054     nq_buck_main.obj (.text:initGlobalVariables)
+                  00083000    00000052     driverlib.lib : gpio.obj (.text:GPIO_setPadConfig)
+                  00083052    0000004c                   : adc.obj (.text:ADC_setOffsetTrimAll)
+                  0008309e    00000047     nq_buck_main.obj (.text:CpuTimers)
+                  000830e5    00000047     driverlib.lib : sysctl.obj (.text:SysCtl_selectOscSource)
+                  0008312c    00000046                   : sysctl.obj (.text:SysCtl_selectXTAL)
+                  00083172    00000044                   : gpio.obj (.text:GPIO_isPinValid)
+                  000831b6    00000040                   : sysctl.obj (.text:SysCtl_pollX1Counter)
+                  000831f6    0000003d                   : interrupt.obj (.text:Interrupt_initModule)
+                  00083233    0000003b     nq_buck_main.obj (.text:setupPWMgpio)
+                  0008326e    00000039     driverlib.lib : gpio.obj (.text:GPIO_setQualificationPeriod)
+                  000832a7    00000037                   : gpio.obj (.text:GPIO_setPinConfig)
+                  000832de    00000037                   : gpio.obj (.text:GPIO_setQualificationMode)
+                  00083315    00000037                   : interrupt.obj (.text:Interrupt_enable)
+                  0008334c    00000031                   : gpio.obj (.text:GPIO_setDirectionMode)
+                  0008337d    0000002e     rts2800_fpu32_eabi.lib : copy_decompress_lzss.c.obj (.text:decompress:lzss)
+                  000833ab    0000002b                            : autoinit.c.obj (.text:__TI_auto_init_nobinit_nopinit)
+                  000833d6    00000029                            : exit.c.obj (.text)
+                  000833ff    00000027     driverlib.lib : adc.obj (.text:ADC_setVREF)
+                  00083426    00000025                   : sysctl.obj (.text:SysCtl_selectXTALSingleEnded)
+                  0008344b    00000024                   : sysctl.obj (.text:DCC_enableSingleShotMode)
+                  0008346f    0000001f                   : flash.obj (.text:Flash_writeTrims)
+                  0008348e    0000001e                   : sysctl.obj (.text:DCC_setCounter0ClkSource)
+                  000834ac    0000001e                   : sysctl.obj (.text:DCC_setCounter1ClkSource)
+                  000834ca    0000001e                   : interrupt.obj (.text:Interrupt_initVectorTable)
+                  000834e8    0000001d     rts2800_fpu32_eabi.lib : memcpy.c.obj (.text)
+                  00083505    0000001b     driverlib.lib : sysctl.obj (.text:SysCtl_setIntOSC2_Mode)
+                  00083520    0000001b     nq_buck_main.obj (.text:setupADCtrigg)
+                  0008353b    0000001a     driverlib.lib : sysctl.obj (.text:SysCtl_getLowSpeedClock)
+                  00083555    0000001a     nq_buck_main.obj (.text:setupResetSwitchGPIO)
+                  0008356f    0000001a     nq_buck_main.obj (.text:setupSwitchGPIO)
+                  00083589    00000019     driverlib.lib : sysctl.obj (.text:SysCtl_setPLLSysClk)
+                  000835a2    00000017                   : cputimer.obj (.text:CPUTimer_isBaseValid)
+                  000835b9    00000017                   : sysctl.obj (.text:SysCtl_enablePeripheral)
+                  000835d0    00000017     rts2800_fpu32_eabi.lib : boot28.asm.obj (.text)
+                  000835e7    00000016     driverlib.lib : sysctl.obj (.text:DCC_disableDoneSignal)
+                  000835fd    00000016                   : interrupt.obj (.text:Interrupt_defaultHandler)
+                  00083613    00000015     nq_buck_main.obj (.text:A0)
+                  00083628    00000015     nq_buck_main.obj (.text:B0)
+                  0008363d    00000015     driverlib.lib : sysctl.obj (.text:DCC_clearDoneFlag)
+                  00083652    00000015                   : sysctl.obj (.text:DCC_clearErrorFlag)
+                  00083667    00000015                   : sysctl.obj (.text:DCC_disableErrorSignal)
+                  0008367c    00000014                   : sysctl.obj (.text:DCC_disableModule)
+                  00083690    00000014                   : sysctl.obj (.text:DCC_enableModule)
+                  000836a4    00000013                   : adc.obj (.text:ADC_isBaseValid)
+                  000836b7    00000013                   : cputimer.obj (.text:CPUTimer_setEmulationMode)
+                  000836ca    00000010                   : sysctl.obj (.text:DCC_isBaseValid)
+                  000836da    00000010     device.obj (.text:Device_initGPIO)
+                  000836ea    00000010     driverlib.lib : flash.obj (.text:Flash_isCtrlBaseValid)
+                  000836fa    00000010                   : flash.obj (.text:Flash_isECCBaseValid)
+                  0008370a    0000000e     nq_buck_main.obj (.text:setupProfilingGPIO)
+                  00083718    0000000d     driverlib.lib : interrupt.obj (.text:Interrupt_disableGlobal)
+                  00083725    0000000d                   : interrupt.obj (.text:Interrupt_enableGlobal)
+                  00083732    0000000d     rts2800_fpu32_eabi.lib : copy_zero_init.c.obj (.text:decompress:ZI:__TI_zero_init_nomemset)
+                  0008373f    0000000c                            : args_main.c.obj (.text)
+                  0008374b    0000000c     nq_buck_main.obj (.text:updateBoardStatus)
+                  00083757    0000000b     driverlib.lib : sysctl.obj (.text:SysCtl_isMCDClockFailureDetected)
+                  00083762    0000000a                   : sysctl.obj (.text:ASysCtl_getExtROscStatus)
+                  0008376c    0000000a                   : interrupt.obj (.text:Interrupt_illegalOperationHandler)
+                  00083776    0000000a                   : interrupt.obj (.text:Interrupt_nmiHandler)
+                  00083780    00000009     rts2800_fpu32_eabi.lib : _lock.c.obj (.text)
+                  00083789    00000008     nq_buck_main.obj (.text:B1)
+                  00083791    00000008     rts2800_fpu32_eabi.lib : copy_decompress_none.c.obj (.text:decompress:none)
+                  00083799    00000008     f280013x_codestartbranch.obj (.text)
+                  000837a1    00000007     driverlib.lib : sysctl.obj (.text:SysCtl_resetMCD)
+                  000837a8    00000006     nq_buck_main.obj (.text:A1)
+                  000837ae    00000003     device.obj (.text:__error__)
+                  000837b1    00000002     rts2800_fpu32_eabi.lib : pre_init.c.obj (.text)
+                  000837b3    00000001                            : startup.c.obj (.text)
 
 .const     0    00088000    000002b2     
                   00088000    0000009c     driverlib.lib : flash.obj (.const:.string)
@@ -182,9 +181,9 @@ MODULE SUMMARY
        Module                         code   ro data   rw data
        ------                         ----   -------   -------
     .\
-       nq_buck_main.obj               4518   64        90     
+       nq_buck_main.obj               4790   64        94     
     +--+------------------------------+------+---------+---------+
-       Total:                         4518   64        90     
+       Total:                         4790   64        94     
                                                               
     .\device\
        device.obj                     235    0         0      
@@ -219,21 +218,21 @@ MODULE SUMMARY
        Total:                         363    0         10     
                                                               
        Stack:                         0      0         512    
-       Linker Generated:              0      37        0      
+       Linker Generated:              0      34        0      
     +--+------------------------------+------+---------+---------+
-       Grand Total:                   7960   724       612    
+       Grand Total:                   8232   721       616    
 
 
 LINKER GENERATED COPY TABLES
 
-__TI_cinit_table @ 0008042e records: 2, size/record: 4, table size: 8
-	.data: load addr=00080410, load size=00000013 bytes, run addr=00008408, run size=00000038 bytes, compression=lzss
-	.bss: load addr=0008042a, load size=00000004 bytes, run addr=00008440, run size=0000002c bytes, compression=zero_init
+__TI_cinit_table @ 00080462 records: 2, size/record: 4, table size: 8
+	.data: load addr=00080448, load size=00000010 bytes, run addr=0000843a, run size=00000038 bytes, compression=lzss
+	.bss: load addr=0008045e, load size=00000004 bytes, run addr=00008480, run size=00000030 bytes, compression=zero_init
 
 
 LINKER GENERATED HANDLER TABLE
 
-__TI_handler_table @ 00080424 records: 3, size/record: 2, table size: 6
+__TI_handler_table @ 00080458 records: 3, size/record: 2, table size: 6
 	index: 0, handler: __TI_zero_init
 	index: 1, handler: __TI_decompress_lzss
 	index: 2, handler: __TI_decompress_none
@@ -245,159 +244,164 @@ address     data page           name
 --------    ----------------    ----
 00000400      10 (00000400)     __stack
 
-00008408     210 (00008400)     boardStatus
-00008409     210 (00008400)     boardState
-0000840a     210 (00008400)     buck_CV_pi
-00008420     210 (00008400)     buck_CC_pi
-00008436     210 (00008400)     __TI_enable_exit_profile_output
-00008438     210 (00008400)     __TI_cleanup_ptr
-0000843a     210 (00008400)     __TI_dtors_ptr
-0000843c     210 (00008400)     _lock
-0000843e     210 (00008400)     _unlock
+0000843a     210 (00008400)     __TI_enable_exit_profile_output
+0000843c     210 (00008400)     __TI_cleanup_ptr
+0000843e     210 (00008400)     __TI_dtors_ptr
 
-00008440     211 (00008440)     grid_sync_status
-00008441     211 (00008440)     ema_initialized
-00008442     211 (00008440)     no_solar_counter
-00008443     211 (00008440)     save
-00008444     211 (00008440)     save_2
-00008446     211 (00008440)     INV_DCV_sensed_pu
-00008448     211 (00008440)     Solar_i_sensed_pu
-0000844a     211 (00008440)     Solar_v_sensed_pu
-0000844c     211 (00008440)     guiVbus
-0000844e     211 (00008440)     guiVbus_ema
-00008450     211 (00008440)     guiSolar_i
-00008452     211 (00008440)     guiSolar_i_ema
-00008454     211 (00008440)     guiSolar_v
-00008456     211 (00008440)     solar_I_dynamic_ref
-00008458     211 (00008440)     buck_pi_out
-0000845a     211 (00008440)     solar_I_limit_pu
-0000845c     211 (00008440)     solar_dutyPU
-0000845e     211 (00008440)     SolarChargeAttemptDelay
-00008460     211 (00008440)     save_over_voltage_value
-00008462     211 (00008440)     save_over_voltage_value_2
-00008464     211 (00008440)     Alpha_State_Ptr
-00008466     211 (00008440)     A_Task_Ptr
-00008468     211 (00008440)     B_Task_Ptr
-0000846a     211 (00008440)     C_Task_Ptr
+00008440     211 (00008440)     boardStatus
+00008441     211 (00008440)     boardState
+00008442     211 (00008440)     buck_CV_pi
+00008458     211 (00008440)     buck_CC_pi
+0000846e     211 (00008440)     _lock
+00008470     211 (00008440)     _unlock
+
+00008480     212 (00008480)     grid_sync_status
+00008481     212 (00008480)     ema_initialized
+00008482     212 (00008480)     no_solar_counter
+00008483     212 (00008480)     save
+00008484     212 (00008480)     save_2
+00008486     212 (00008480)     INV_DCV_sensed_pu
+00008488     212 (00008480)     INV_DCI_sensed_pu
+0000848a     212 (00008480)     Solar_i_sensed_pu
+0000848c     212 (00008480)     Solar_v_sensed_pu
+0000848e     212 (00008480)     guiVbus
+00008490     212 (00008480)     guiVbus_ema
+00008492     212 (00008480)     guiSolar_i
+00008494     212 (00008480)     guiSolar_i_ema
+00008496     212 (00008480)     guiSolar_v
+00008498     212 (00008480)     guiInv_i
+0000849a     212 (00008480)     solar_I_dynamic_ref
+0000849c     212 (00008480)     buck_pi_out
+0000849e     212 (00008480)     solar_I_limit_pu
+000084a0     212 (00008480)     solar_dutyPU
+000084a2     212 (00008480)     SolarChargeAttemptDelay
+000084a4     212 (00008480)     save_over_voltage_value
+000084a6     212 (00008480)     save_over_voltage_value_2
+000084a8     212 (00008480)     Alpha_State_Ptr
+000084aa     212 (00008480)     A_Task_Ptr
+000084ac     212 (00008480)     B_Task_Ptr
+000084ae     212 (00008480)     C_Task_Ptr
 
 
 GLOBAL SYMBOLS: SORTED ALPHABETICALLY BY Name 
 
 page  address   name                             
 ----  -------   ----                             
-0     00083565  A0                               
-0     000836fa  A1                               
-0     00082f7a  ADC_setOffsetTrimAll             
-0     00083351  ADC_setVREF                      
-0     00008466  A_Task_Ptr                       
-0     00008464  Alpha_State_Ptr                  
-0     0008357a  B0                               
-0     000836db  B1                               
-0     00082cf4  B2                               
-0     00008468  B_Task_Ptr                       
+0     00083613  A0                               
+0     000837a8  A1                               
+0     00083052  ADC_setOffsetTrimAll             
+0     000833ff  ADC_setVREF                      
+0     000084aa  A_Task_Ptr                       
+0     000084a8  Alpha_State_Ptr                  
+0     00083628  B0                               
+0     00083789  B1                               
+0     00082cd6  B2                               
+0     000084ac  B_Task_Ptr                       
 0     00008000  BuckISR                          
-0     00083328  C$$EXIT                          
-0     00083609  CPUTimer_setEmulationMode        
-0     0000846a  C_Task_Ptr                       
-0     00082fc6  CpuTimers                        
-0     00082deb  Device_enableAllPeripherals      
-0     00082e5c  Device_init                      
-0     0008362c  Device_initGPIO                  
-0     0000831e  Flash_initModule                 
-0     00082a79  GPIO_setAnalogMode               
-0     00083274  GPIO_setDirectionMode            
-0     00082f28  GPIO_setPadConfig                
-0     000831cf  GPIO_setPinConfig                
-0     00083206  GPIO_setQualificationMode        
-0     00083196  GPIO_setQualificationPeriod      
-0     00008446  INV_DCV_sensed_pu                
-0     0008354f  Interrupt_defaultHandler         
-0     0008323d  Interrupt_enable                 
-0     000836be  Interrupt_illegalOperationHandler
-0     0008311e  Interrupt_initModule             
-0     0008341c  Interrupt_initVectorTable        
-0     000836c8  Interrupt_nmiHandler             
-abs   00080410  RamfuncsLoadEnd                  
-abs   00000408  RamfuncsLoadSize                 
+0     000833d6  C$$EXIT                          
+0     000836b7  CPUTimer_setEmulationMode        
+0     000084ae  C_Task_Ptr                       
+0     0008309e  CpuTimers                        
+0     00082e6f  Device_enableAllPeripherals      
+0     00082ee0  Device_init                      
+0     000836da  Device_initGPIO                  
+0     0000834f  Flash_initModule                 
+0     00082b86  GPIO_setAnalogMode               
+0     0008334c  GPIO_setDirectionMode            
+0     00083000  GPIO_setPadConfig                
+0     000832a7  GPIO_setPinConfig                
+0     000832de  GPIO_setQualificationMode        
+0     0008326e  GPIO_setQualificationPeriod      
+0     00008488  INV_DCI_sensed_pu                
+0     00008486  INV_DCV_sensed_pu                
+0     000835fd  Interrupt_defaultHandler         
+0     00083315  Interrupt_enable                 
+0     0008376c  Interrupt_illegalOperationHandler
+0     000831f6  Interrupt_initModule             
+0     000834ca  Interrupt_initVectorTable        
+0     00083776  Interrupt_nmiHandler             
+abs   00080441  RamfuncsLoadEnd                  
+abs   00000439  RamfuncsLoadSize                 
 abs   00080008  RamfuncsLoadStart                
-abs   00008408  RamfuncsRunEnd                   
-abs   00000408  RamfuncsRunSize                  
+abs   00008439  RamfuncsRunEnd                   
+abs   00000439  RamfuncsRunSize                  
 abs   00008000  RamfuncsRunStart                 
-0     0000845e  SolarChargeAttemptDelay          
-0     00008448  Solar_i_sensed_pu                
-0     0000844a  Solar_v_sensed_pu                
-0     00008404  SysCtl_delay                     
-0     00082ec3  SysCtl_getClock                  
-0     0008348d  SysCtl_getLowSpeedClock          
-0     0008298f  SysCtl_isPLLValid                
-0     0008300d  SysCtl_selectOscSource           
-0     00083054  SysCtl_selectXTAL                
-0     00083378  SysCtl_selectXTALSingleEnded     
-0     00082852  SysCtl_setClock                  
-0     0008042e  __TI_CINIT_Base                  
-0     00080436  __TI_CINIT_Limit                 
-0     00080436  __TI_CINIT_Warm                  
-0     00080424  __TI_Handler_Table_Base          
-0     0008042a  __TI_Handler_Table_Limit         
+0     000084a2  SolarChargeAttemptDelay          
+0     0000848a  Solar_i_sensed_pu                
+0     0000848c  Solar_v_sensed_pu                
+0     00008435  SysCtl_delay                     
+0     00082f47  SysCtl_getClock                  
+0     0008353b  SysCtl_getLowSpeedClock          
+0     000829e5  SysCtl_isPLLValid                
+0     000830e5  SysCtl_selectOscSource           
+0     0008312c  SysCtl_selectXTAL                
+0     00083426  SysCtl_selectXTALSingleEnded     
+0     000828a8  SysCtl_setClock                  
+0     00080462  __TI_CINIT_Base                  
+0     0008046a  __TI_CINIT_Limit                 
+0     0008046a  __TI_CINIT_Warm                  
+0     00080458  __TI_Handler_Table_Base          
+0     0008045e  __TI_Handler_Table_Limit         
 0     00000600  __TI_STACK_END                   
 abs   00000200  __TI_STACK_SIZE                  
-0     000832d3  __TI_auto_init_nobinit_nopinit   
-0     00008438  __TI_cleanup_ptr                 
-0     000832a5  __TI_decompress_lzss             
-0     000836e3  __TI_decompress_none             
-0     0000843a  __TI_dtors_ptr                   
-0     00008436  __TI_enable_exit_profile_output  
+0     000833ab  __TI_auto_init_nobinit_nopinit   
+0     0000843c  __TI_cleanup_ptr                 
+0     0008337d  __TI_decompress_lzss             
+0     00083791  __TI_decompress_none             
+0     0000843e  __TI_dtors_ptr                   
+0     0000843a  __TI_enable_exit_profile_output  
 abs   ffffffff  __TI_pprof_out_hndl              
 abs   ffffffff  __TI_prof_data_size              
 abs   ffffffff  __TI_prof_data_start             
-0     00083684  __TI_zero_init_nomemset          
-0     00082c6c  __c28xabi_divf                   
+0     00083732  __TI_zero_init_nomemset          
+0     00082d74  __c28xabi_divf                   
 n/a   UNDEFED   __c_args__                       
-0     00083700  __error__                        
+0     000837ae  __error__                        
 0     00000400  __stack                          
-0     00083691  _args_main                       
-0     00083522  _c_int00                         
-0     0000843c  _lock                            
-0     000836da  _nop                             
-0     000836d6  _register_lock                   
-0     000836d2  _register_unlock                 
-0     00083705  _system_post_cinit               
-0     00083703  _system_pre_init                 
-0     0000843e  _unlock                          
-0     00083328  abort                            
-0     00008409  boardState                       
-0     00008408  boardStatus                      
-0     00008420  buck_CC_pi                       
-0     0000840a  buck_CV_pi                       
-0     00008458  buck_pi_out                      
+0     0008373f  _args_main                       
+0     000835d0  _c_int00                         
+0     0000846e  _lock                            
+0     00083788  _nop                             
+0     00083784  _register_lock                   
+0     00083780  _register_unlock                 
+0     000837b3  _system_post_cinit               
+0     000837b1  _system_pre_init                 
+0     00008470  _unlock                          
+0     000833d6  abort                            
+0     00008441  boardState                       
+0     00008440  boardStatus                      
+0     00008458  buck_CC_pi                       
+0     00008442  buck_CV_pi                       
+0     0000849c  buck_pi_out                      
 0     00080000  code_start                       
-0     00008441  ema_initialized                  
-0     0008332a  exit                             
-0     00008440  grid_sync_status                 
-0     00008450  guiSolar_i                       
-0     00008452  guiSolar_i_ema                   
-0     00008454  guiSolar_v                       
-0     0000844c  guiVbus                          
-0     0000844e  guiVbus_ema                      
-0     000832fe  initGlobalVariables              
-0     00082b25  main                             
-0     0008343a  memcpy                           
-0     00008442  no_solar_counter                 
-0     00008443  save                             
-0     00008444  save_2                           
-0     00008460  save_over_voltage_value          
-0     00008462  save_over_voltage_value_2        
-0     00082bc9  setupADC                         
-0     00083472  setupADCtrigg                    
+0     00008481  ema_initialized                  
+0     000833d8  exit                             
+0     00008480  grid_sync_status                 
+0     00008498  guiInv_i                         
+0     00008492  guiSolar_i                       
+0     00008494  guiSolar_i_ema                   
+0     00008496  guiSolar_v                       
+0     0000848e  guiVbus                          
+0     00008490  guiVbus_ema                      
+0     00082fac  initGlobalVariables              
+0     00082c32  main                             
+0     000834e8  memcpy                           
+0     00008482  no_solar_counter                 
+0     00008483  save                             
+0     00008484  save_2                           
+0     000084a4  save_over_voltage_value          
+0     000084a6  save_over_voltage_value_2        
+0     00082acf  setupADC                         
+0     00083520  setupADCtrigg                    
 0     00082000  setupBuckPWM                     
-0     0008315b  setupPWMgpio                     
-0     0008365c  setupProfilingGPIO               
-0     000834a7  setupResetSwitchGPIO             
-0     000834c1  setupSwitchGPIO                  
-0     00008456  solar_I_dynamic_ref              
-0     0000845a  solar_I_limit_pu                 
-0     0000845c  solar_dutyPU                     
-0     0008369d  updateBoardStatus                
+0     00083233  setupPWMgpio                     
+0     0008370a  setupProfilingGPIO               
+0     00083555  setupResetSwitchGPIO             
+0     0008356f  setupSwitchGPIO                  
+0     0000849a  solar_I_dynamic_ref              
+0     0000849e  solar_I_limit_pu                 
+0     000084a0  solar_dutyPU                     
+0     0008374b  updateBoardStatus                
 
 
 GLOBAL SYMBOLS: SORTED BY Symbol Address 
@@ -407,115 +411,117 @@ page  address   name
 0     00000400  __stack                          
 0     00000600  __TI_STACK_END                   
 0     00008000  BuckISR                          
-0     0000831e  Flash_initModule                 
-0     00008404  SysCtl_delay                     
-0     00008408  boardStatus                      
-0     00008409  boardState                       
-0     0000840a  buck_CV_pi                       
-0     00008420  buck_CC_pi                       
-0     00008436  __TI_enable_exit_profile_output  
-0     00008438  __TI_cleanup_ptr                 
-0     0000843a  __TI_dtors_ptr                   
-0     0000843c  _lock                            
-0     0000843e  _unlock                          
-0     00008440  grid_sync_status                 
-0     00008441  ema_initialized                  
-0     00008442  no_solar_counter                 
-0     00008443  save                             
-0     00008444  save_2                           
-0     00008446  INV_DCV_sensed_pu                
-0     00008448  Solar_i_sensed_pu                
-0     0000844a  Solar_v_sensed_pu                
-0     0000844c  guiVbus                          
-0     0000844e  guiVbus_ema                      
-0     00008450  guiSolar_i                       
-0     00008452  guiSolar_i_ema                   
-0     00008454  guiSolar_v                       
-0     00008456  solar_I_dynamic_ref              
-0     00008458  buck_pi_out                      
-0     0000845a  solar_I_limit_pu                 
-0     0000845c  solar_dutyPU                     
-0     0000845e  SolarChargeAttemptDelay          
-0     00008460  save_over_voltage_value          
-0     00008462  save_over_voltage_value_2        
-0     00008464  Alpha_State_Ptr                  
-0     00008466  A_Task_Ptr                       
-0     00008468  B_Task_Ptr                       
-0     0000846a  C_Task_Ptr                       
+0     0000834f  Flash_initModule                 
+0     00008435  SysCtl_delay                     
+0     0000843a  __TI_enable_exit_profile_output  
+0     0000843c  __TI_cleanup_ptr                 
+0     0000843e  __TI_dtors_ptr                   
+0     00008440  boardStatus                      
+0     00008441  boardState                       
+0     00008442  buck_CV_pi                       
+0     00008458  buck_CC_pi                       
+0     0000846e  _lock                            
+0     00008470  _unlock                          
+0     00008480  grid_sync_status                 
+0     00008481  ema_initialized                  
+0     00008482  no_solar_counter                 
+0     00008483  save                             
+0     00008484  save_2                           
+0     00008486  INV_DCV_sensed_pu                
+0     00008488  INV_DCI_sensed_pu                
+0     0000848a  Solar_i_sensed_pu                
+0     0000848c  Solar_v_sensed_pu                
+0     0000848e  guiVbus                          
+0     00008490  guiVbus_ema                      
+0     00008492  guiSolar_i                       
+0     00008494  guiSolar_i_ema                   
+0     00008496  guiSolar_v                       
+0     00008498  guiInv_i                         
+0     0000849a  solar_I_dynamic_ref              
+0     0000849c  buck_pi_out                      
+0     0000849e  solar_I_limit_pu                 
+0     000084a0  solar_dutyPU                     
+0     000084a2  SolarChargeAttemptDelay          
+0     000084a4  save_over_voltage_value          
+0     000084a6  save_over_voltage_value_2        
+0     000084a8  Alpha_State_Ptr                  
+0     000084aa  A_Task_Ptr                       
+0     000084ac  B_Task_Ptr                       
+0     000084ae  C_Task_Ptr                       
 0     00080000  code_start                       
-0     00080424  __TI_Handler_Table_Base          
-0     0008042a  __TI_Handler_Table_Limit         
-0     0008042e  __TI_CINIT_Base                  
-0     00080436  __TI_CINIT_Limit                 
-0     00080436  __TI_CINIT_Warm                  
+0     00080458  __TI_Handler_Table_Base          
+0     0008045e  __TI_Handler_Table_Limit         
+0     00080462  __TI_CINIT_Base                  
+0     0008046a  __TI_CINIT_Limit                 
+0     0008046a  __TI_CINIT_Warm                  
 0     00082000  setupBuckPWM                     
-0     00082852  SysCtl_setClock                  
-0     0008298f  SysCtl_isPLLValid                
-0     00082a79  GPIO_setAnalogMode               
-0     00082b25  main                             
-0     00082bc9  setupADC                         
-0     00082c6c  __c28xabi_divf                   
-0     00082cf4  B2                               
-0     00082deb  Device_enableAllPeripherals      
-0     00082e5c  Device_init                      
-0     00082ec3  SysCtl_getClock                  
-0     00082f28  GPIO_setPadConfig                
-0     00082f7a  ADC_setOffsetTrimAll             
-0     00082fc6  CpuTimers                        
-0     0008300d  SysCtl_selectOscSource           
-0     00083054  SysCtl_selectXTAL                
-0     0008311e  Interrupt_initModule             
-0     0008315b  setupPWMgpio                     
-0     00083196  GPIO_setQualificationPeriod      
-0     000831cf  GPIO_setPinConfig                
-0     00083206  GPIO_setQualificationMode        
-0     0008323d  Interrupt_enable                 
-0     00083274  GPIO_setDirectionMode            
-0     000832a5  __TI_decompress_lzss             
-0     000832d3  __TI_auto_init_nobinit_nopinit   
-0     000832fe  initGlobalVariables              
-0     00083328  C$$EXIT                          
-0     00083328  abort                            
-0     0008332a  exit                             
-0     00083351  ADC_setVREF                      
-0     00083378  SysCtl_selectXTALSingleEnded     
-0     0008341c  Interrupt_initVectorTable        
-0     0008343a  memcpy                           
-0     00083472  setupADCtrigg                    
-0     0008348d  SysCtl_getLowSpeedClock          
-0     000834a7  setupResetSwitchGPIO             
-0     000834c1  setupSwitchGPIO                  
-0     00083522  _c_int00                         
-0     0008354f  Interrupt_defaultHandler         
-0     00083565  A0                               
-0     0008357a  B0                               
-0     00083609  CPUTimer_setEmulationMode        
-0     0008362c  Device_initGPIO                  
-0     0008365c  setupProfilingGPIO               
-0     00083684  __TI_zero_init_nomemset          
-0     00083691  _args_main                       
-0     0008369d  updateBoardStatus                
-0     000836be  Interrupt_illegalOperationHandler
-0     000836c8  Interrupt_nmiHandler             
-0     000836d2  _register_unlock                 
-0     000836d6  _register_lock                   
-0     000836da  _nop                             
-0     000836db  B1                               
-0     000836e3  __TI_decompress_none             
-0     000836fa  A1                               
-0     00083700  __error__                        
-0     00083703  _system_pre_init                 
-0     00083705  _system_post_cinit               
+0     000828a8  SysCtl_setClock                  
+0     000829e5  SysCtl_isPLLValid                
+0     00082acf  setupADC                         
+0     00082b86  GPIO_setAnalogMode               
+0     00082c32  main                             
+0     00082cd6  B2                               
+0     00082d74  __c28xabi_divf                   
+0     00082e6f  Device_enableAllPeripherals      
+0     00082ee0  Device_init                      
+0     00082f47  SysCtl_getClock                  
+0     00082fac  initGlobalVariables              
+0     00083000  GPIO_setPadConfig                
+0     00083052  ADC_setOffsetTrimAll             
+0     0008309e  CpuTimers                        
+0     000830e5  SysCtl_selectOscSource           
+0     0008312c  SysCtl_selectXTAL                
+0     000831f6  Interrupt_initModule             
+0     00083233  setupPWMgpio                     
+0     0008326e  GPIO_setQualificationPeriod      
+0     000832a7  GPIO_setPinConfig                
+0     000832de  GPIO_setQualificationMode        
+0     00083315  Interrupt_enable                 
+0     0008334c  GPIO_setDirectionMode            
+0     0008337d  __TI_decompress_lzss             
+0     000833ab  __TI_auto_init_nobinit_nopinit   
+0     000833d6  C$$EXIT                          
+0     000833d6  abort                            
+0     000833d8  exit                             
+0     000833ff  ADC_setVREF                      
+0     00083426  SysCtl_selectXTALSingleEnded     
+0     000834ca  Interrupt_initVectorTable        
+0     000834e8  memcpy                           
+0     00083520  setupADCtrigg                    
+0     0008353b  SysCtl_getLowSpeedClock          
+0     00083555  setupResetSwitchGPIO             
+0     0008356f  setupSwitchGPIO                  
+0     000835d0  _c_int00                         
+0     000835fd  Interrupt_defaultHandler         
+0     00083613  A0                               
+0     00083628  B0                               
+0     000836b7  CPUTimer_setEmulationMode        
+0     000836da  Device_initGPIO                  
+0     0008370a  setupProfilingGPIO               
+0     00083732  __TI_zero_init_nomemset          
+0     0008373f  _args_main                       
+0     0008374b  updateBoardStatus                
+0     0008376c  Interrupt_illegalOperationHandler
+0     00083776  Interrupt_nmiHandler             
+0     00083780  _register_unlock                 
+0     00083784  _register_lock                   
+0     00083788  _nop                             
+0     00083789  B1                               
+0     00083791  __TI_decompress_none             
+0     000837a8  A1                               
+0     000837ae  __error__                        
+0     000837b1  _system_pre_init                 
+0     000837b3  _system_post_cinit               
 abs   00000200  __TI_STACK_SIZE                  
-abs   00000408  RamfuncsLoadSize                 
-abs   00000408  RamfuncsRunSize                  
+abs   00000439  RamfuncsLoadSize                 
+abs   00000439  RamfuncsRunSize                  
 abs   00008000  RamfuncsRunStart                 
-abs   00008408  RamfuncsRunEnd                   
+abs   00008439  RamfuncsRunEnd                   
 abs   00080008  RamfuncsLoadStart                
-abs   00080410  RamfuncsLoadEnd                  
+abs   00080441  RamfuncsLoadEnd                  
 abs   ffffffff  __TI_pprof_out_hndl              
 abs   ffffffff  __TI_prof_data_size              
 abs   ffffffff  __TI_prof_data_start             
 n/a   UNDEFED   __c_args__                       
 
-[113 symbols]
+[115 symbols]
